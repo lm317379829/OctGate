@@ -46,10 +46,45 @@ test('direct requests do not load proxy support and preserve request options', a
   for (const options of [{}, { proxy: true }, { proxy: false, channelProxy: proxy, globalProxy: proxy }]) {
     const result = await env.upstreamFetch(target, init, { ...options, attribution: { shared: 'attribution', client: 'octopus' } });
     assert.equal(result.via, 'direct');
-    assert.deepEqual(result.init, { ...init, headers: { shared: 'request', client: 'octopus' } });
+    assert.equal(result.init.method, init.method);
+    assert.equal(result.init.body, init.body);
+    assert.equal(result.init.signal, signal);
+    assert.equal(result.init.headers.get('shared'), 'request');
+    assert.equal(result.init.headers.get('client'), 'octopus');
   }
   assert.equal(env.direct.mock.callCount(), 3);
   assert.equal(env.imports(), 0);
+});
+
+test('request headers override attribution headers regardless of casing', async t => {
+  const env = await harness(t, null);
+  const result = await env.upstreamFetch(target, {
+    headers: { 'User-Agent': 'opencode/latest/2.0.29/cli' },
+  }, {
+    attribution: { 'user-agent': 'deepseek-harness/1.0.0 (+https://example.invalid)' },
+  });
+
+  assert.equal(new Headers(result.init.headers).get('user-agent'), 'opencode/latest/2.0.29/cli');
+});
+
+test('repeated header names in iterable request headers keep Fetch combination semantics', async t => {
+  const env = await harness(t, null);
+  const result = await env.upstreamFetch(target, {
+    headers: [['accept', 'text/plain'], ['Accept', 'application/json']],
+  });
+
+  assert.equal(new Headers(result.init.headers).get('accept'), 'text/plain, application/json');
+});
+
+test('request set-cookie headers override attribution and preserve repeated cookie values', async t => {
+  const env = await harness(t, null);
+  const result = await env.upstreamFetch(target, {
+    headers: [['set-cookie', 'sid=one'], ['set-cookie', 'theme=dark']],
+  }, {
+    attribution: { 'set-cookie': 'attribution=ignored' },
+  });
+
+  assert.deepEqual(new Headers(result.init.headers).getSetCookie(), ['sid=one', 'theme=dark']);
 });
 
 test('HTTP and HTTPS proxies use a cached dispatcher and channel takes precedence', async t => {
@@ -63,7 +98,11 @@ test('HTTP and HTTPS proxies use a cached dispatcher and channel takes precedenc
     assert.equal(first.via, 'proxy');
     assert.equal(first.init.dispatcher.uri, channelProxy);
     assert.equal(first.init.dispatcher, second.init.dispatcher);
-    assert.deepEqual(first.init, { ...init, headers: { shared: 'request', client: 'octopus' }, dispatcher: first.init.dispatcher });
+    assert.equal(first.init.method, init.method);
+    assert.equal(first.init.body, init.body);
+    assert.equal(first.init.signal, signal);
+    assert.equal(first.init.headers.get('shared'), 'request');
+    assert.equal(first.init.headers.get('client'), 'octopus');
   }
   const global = await env.upstreamFetch(target, {}, { proxy: true, globalProxy: proxy });
   assert.equal(global.init.dispatcher.uri, proxy);

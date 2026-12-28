@@ -127,14 +127,14 @@ test('existing databases acquire balance config without losing channels', () => 
 test('HTTP route handles manual key queries without returning it and disables response caching', async () => {
   const handler = createHttpHandler({ store: { settingGet: () => '' } });
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => { assert.equal(url, request.url); assert.equal(init.headers.Authorization, 'Bearer transient-secret'); return { ok: true, json: async () => ({ balance: 31.5 }) }; };
+  globalThis.fetch = async (url, init) => { assert.equal(url, request.url); assert.equal(new Headers(init.headers).get('authorization'), 'Bearer transient-secret'); return { ok: true, json: async () => ({ balance: 31.5 }) }; };
   try {
     const req = Readable.from([Buffer.from(JSON.stringify({ url: request.url, json_path: '$.balance', key_source: 'manual', key: 'transient-secret', allow_custom_host: true }))]);
     req.url = '/__dsh-octopus/api/v1/channel/balance'; req.method = 'POST';
     // Numeric IP bypasses DNS only in this isolated fixture; the network call is intercepted.
     const data = JSON.parse(req.read()?.toString() || '{}');
     data.url = 'https://93.184.216.34/v1/usage';
-    globalThis.fetch = async (_url, init) => { assert.equal(init.headers.Authorization, 'Bearer transient-secret'); return { ok: true, json: async () => ({ balance: 31.5 }) }; };
+    globalThis.fetch = async (_url, init) => { assert.equal(new Headers(init.headers).get('authorization'), 'Bearer transient-secret'); return { ok: true, json: async () => ({ balance: 31.5 }) }; };
     const httpReq = Readable.from([Buffer.from(JSON.stringify(data))]); httpReq.url = req.url; httpReq.method = 'POST';
     const headers = {}; let payload;
     const res = { setHeader(key, value) { headers[key] = value; }, end(text) { payload = JSON.parse(text); } };
