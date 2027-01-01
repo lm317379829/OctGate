@@ -23,7 +23,7 @@ async function fixture() {
   const imports = {
     '@tanstack/react-query': { useQueryClient: () => current, useQuery: options => options, useMutation: options => options },
     react: { useEffect: (effect, deps) => effects.push({ cleanup: effect(), deps }) },
-    './client': { queryClient: globalClient, apiUrl: path => '/__dsh-octopus' + path, apiRequest: async (path, options) => { calls.push({ path, options }); return null; } },
+    './client': { queryClient: globalClient, apiUrl: path => '/__dsh-octo-gateway' + path, apiRequest: async (path, options) => { calls.push({ path, options }); return null; } },
     './queries': { groupListQueryOptions: { queryKey: listKey } },
   };
   const source = readFileSync(new URL('../src/api/group.ts', import.meta.url), 'utf8');
@@ -57,7 +57,7 @@ test('same QueryClient shares one stream while different clients have independen
   f.within(a, api => api.useGroup(1, true, true));
   f.within(b, api => api.useGroupList(true, true));
   assert.equal(f.sources.length, 2);
-  assert.equal(f.sources[0].url, '/__dsh-octopus/api/v1/group/events');
+  assert.equal(f.sources[0].url, '/__dsh-octo-gateway/api/v1/group/events');
   f.effects[0].cleanup(); f.effects[0].cleanup = undefined;
   assert.equal(f.sources[0].closed, 0);
   f.effects[1].cleanup(); f.effects[1].cleanup = undefined;

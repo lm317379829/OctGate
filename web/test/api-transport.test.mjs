@@ -30,7 +30,7 @@ test('GET preserves encoded query and uses fixed DSH root with same-origin crede
   const f = await fixture();
   assert.deepEqual(plain(await f.api.apiRequest('/api/v1/model/catalog?q=a%2Fb+%E4%B8%AD&channel_id=3')), { ready: true });
   const { url, init } = f.calls[0];
-  assert.equal(url, '/__dsh-octopus/api/v1/model/catalog?q=a%2Fb+%E4%B8%AD&channel_id=3');
+  assert.equal(url, '/__dsh-octo-gateway/api/v1/model/catalog?q=a%2Fb+%E4%B8%AD&channel_id=3');
   assert.equal(init.method, 'GET');
   assert.equal(init.credentials, 'same-origin');
   assert.equal(init.body, undefined);
@@ -40,8 +40,8 @@ test('GET preserves encoded query and uses fixed DSH root with same-origin crede
 
 test('shared URL helper supplies the same root to future log and group EventSource callers', async () => {
   const { api } = await fixture();
-  assert.equal(api.apiUrl('/api/v1/log/overview/stream'), '/__dsh-octopus/api/v1/log/overview/stream');
-  assert.equal(api.apiUrl('/api/v1/group/events'), '/__dsh-octopus/api/v1/group/events');
+  assert.equal(api.apiUrl('/api/v1/log/overview/stream'), '/__dsh-octo-gateway/api/v1/log/overview/stream');
+  assert.equal(api.apiUrl('/api/v1/group/events'), '/__dsh-octo-gateway/api/v1/group/events');
 });
 
 test('POST serializes objects and null while absent body remains absent; signal is forwarded unchanged', async () => {

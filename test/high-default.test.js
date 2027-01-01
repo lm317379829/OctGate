@@ -36,9 +36,9 @@ test('discovered channel support is checked before High policy and channel manua
     const member = store.channelGrantCandidates().find(g => g.channel_id === channel.id);
     const group = store.groupCreate({ name: 'fixture', mode: 'failover', items: [{ channel_grant_id: member.id }] });
     const adapter = createOctopusAdapter({ store, runtime: {} });
-    const models = await adapter.listModels('octopus-g' + group.id);
+    const models = await adapter.listModels('octo-g' + group.id);
     const exact = models.find(m => m.id !== 'auto');
-    assert.equal((await adapter.resolveModel('octopus-g' + group.id, exact.id)).reasoning.defaultEffort, 'high');
+    assert.equal((await adapter.resolveModel('octo-g' + group.id, exact.id)).reasoning.defaultEffort, 'high');
     store.modelDiscoverySave(channel.id, [{ name: 'matched', metadata: { reasoningEfforts: ['low', 'high'], defaultEffort: 'low' } }]);
     assert.equal(store.modelConfigGet('matched', channel.id).effective.defaultEffort, 'high');
     store.modelConfigSave({ name: 'matched', overrides: { defaultEffort: 'low' } });

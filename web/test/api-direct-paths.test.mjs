@@ -25,7 +25,7 @@ async function fixture(name, reply = () => { throw Error('Unexpected fetch'); })
   const imports = {
     '@tanstack/react-query': { useMutation: options => options, useQuery: options => options, useQueryClient: () => queryClient },
     react: { useRef: value => ({ current: value }), useEffect: fn => effects.push(fn()), useState: value => { const index = states.length; states.push(value); return [value, next => { states[index] = typeof next === 'function' ? next(states[index]) : next; }]; } },
-    './client': { apiUrl: path => '/__dsh-octopus' + path, apiRequest: () => { throw Error('Unexpected JSON request'); }, ApiError },
+    './client': { apiUrl: path => '/__dsh-octo-gateway' + path, apiRequest: () => { throw Error('Unexpected JSON request'); }, ApiError },
     './queries': { groupListQueryOptions: { queryKey: ['groups', 'list'] } },
   };
   const source = readFileSync(new URL('../src/api/' + name + '.ts', import.meta.url), 'utf8');
@@ -51,7 +51,7 @@ test('group hook shares fixed-root EventSource and closes only after its final s
   f.api.useGroup(2, true, true);
   assert.equal(f.sources.length, 1);
   const stream = f.sources[0];
-  assert.equal(stream.url, '/__dsh-octopus/api/v1/group/events');
+  assert.equal(stream.url, '/__dsh-octo-gateway/api/v1/group/events');
   assert.equal(stream.options, undefined, 'legacy uses default same-origin EventSource credentials');
   stream.onopen();
   assert.deepEqual(plain(f.invalidations), [{ queryKey: ['groups', 'list'] }, { queryKey: ['groups', 'detail'] }]);
@@ -69,7 +69,7 @@ test('log hook uses fixed-root default credentials and disposes its EventSource'
   const f = await fixture('log');
   f.api.useLogs();
   const stream = f.sources[0];
-  assert.equal(stream.url, '/__dsh-octopus/api/v1/log/overview/stream');
+  assert.equal(stream.url, '/__dsh-octo-gateway/api/v1/log/overview/stream');
   assert.equal(stream.options, undefined);
   stream.onopen();
   assert.equal(f.states[1], false);
@@ -86,7 +86,7 @@ test('export fetch preserves blob and server filename and releases the object UR
   const blob = new Blob(['backup-json'], { type: 'application/json' });
   const f = await fixture('setting', () => ({ ok: true, status: 200, headers: new Headers({ 'content-disposition': 'attachment; filename="saved.json"' }), blob: async () => blob }));
   assert.deepEqual(plain(await f.api.useExportDB().mutationFn()), { filename: 'saved.json' });
-  assert.equal(f.calls[0].url, '/__dsh-octopus/api/v1/setting/export');
+  assert.equal(f.calls[0].url, '/__dsh-octo-gateway/api/v1/setting/export');
   assert.equal(f.calls[0].init.credentials, 'same-origin');
   assert.equal(f.calls[0].init.method, 'GET');
   assert.equal(f.calls[0].init.body, undefined);
@@ -109,7 +109,7 @@ test('import sends unchanged file as multipart FormData with browser-owned Conte
   const file = new File(['{"channels":[]}'], 'offline.json', { type: 'application/json' });
   assert.deepEqual(plain(await f.api.useImportDB().mutationFn(file)), { rows_affected: { channels: 2 } });
   const { url, init } = f.calls[0];
-  assert.equal(url, '/__dsh-octopus/api/v1/setting/import');
+  assert.equal(url, '/__dsh-octo-gateway/api/v1/setting/import');
   assert.equal(init.method, 'POST');
   assert.equal(init.credentials, 'same-origin');
   assert.ok(init.body instanceof FormData);

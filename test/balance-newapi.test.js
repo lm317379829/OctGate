@@ -135,7 +135,7 @@ test('balance token store binds a secret to its HTTPS origin', async () => {
   assert.equal(await tokens.resolve(12, 'https://one.example/api/user/self'), 'nap-secret');
   assert.equal(await tokens.resolve(12, 'https://two.example/api/user/self'), undefined);
   assert.deepEqual(await tokens.status(12, 'https://two.example/api/user/self'), { configured: false, available: true, destinationChanged: true });
-  const savedKey = 'octopus/balance-token-12';
+  const savedKey = 'octo-gateway/balance-token-12';
   assert.equal(credentials.records.get(savedKey).payload.origin, 'https://one.example');
   assert.deepEqual([...credentials.records.keys()], [savedKey]);
   await assert.rejects(tokens.save(12, 'http://one.example/api/user/self', 'nap-secret'), /balance_invalid_url/);
@@ -178,7 +178,7 @@ test('HTTP balance token route sanitizes save failures and reports origin mismat
   const store = { channelDetailGet(id) { if (id !== 5) throw new Error('missing'); return channel; }, settingGet: () => '' };
   const handler = createHttpHandler({ store, balanceTokens: tokens });
 
-  const saved = await httpRequest(handler, 'POST', '/__dsh-octopus/api/v1/channel/balance-token', {
+  const saved = await httpRequest(handler, 'POST', '/__dsh-octo-gateway/api/v1/channel/balance-token', {
     channel_id: 5,
     token: 'nap-http-secret',
   });
@@ -187,7 +187,7 @@ test('HTTP balance token route sanitizes save failures and reports origin mismat
   assert.equal(JSON.stringify(saved.body).includes('nap-http-secret'), false);
 
   channel.balance_config.url = 'https://other.example/api/user/self';
-  const status = await httpRequest(handler, 'GET', '/__dsh-octopus/api/v1/channel/balance-token?channel_id=5');
+  const status = await httpRequest(handler, 'GET', '/__dsh-octo-gateway/api/v1/channel/balance-token?channel_id=5');
   assert.deepEqual(status.body.data, { configured: false, available: true, destinationChanged: true });
 
   const brokenCredentials = {
@@ -198,7 +198,7 @@ test('HTTP balance token route sanitizes save failures and reports origin mismat
     store: { ...store, channelDetailGet: () => fixtureChannel() },
     balanceTokens: createBalanceTokenStore({ credentials: brokenCredentials }),
   });
-  const failure = await httpRequest(failedHandler, 'POST', '/__dsh-octopus/api/v1/channel/balance-token', {
+  const failure = await httpRequest(failedHandler, 'POST', '/__dsh-octo-gateway/api/v1/channel/balance-token', {
     channel_id: 5,
     token: 'nap-do-not-leak',
   });

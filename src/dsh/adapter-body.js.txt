@@ -4,13 +4,14 @@ const createPortal = ReactDOM && typeof ReactDOM.createPortal === 'function'
   ? ReactDOM.createPortal
   : ReactDOM?.default?.createPortal;
 const h = React.createElement;
-const PANEL_ID = 'octopus';
-const NS = 'octopus';
-const PROPERTY_STYLE_ID = 'dsh-octopus-properties';
-const HOST_STYLE_ID = 'dsh-octopus-host-styles';
+const PANEL_ID = 'octo-gateway';
+const NS = 'octo-gateway';
+const PROPERTY_STYLE_ID = 'dsh-octo-gateway-properties';
+const HOST_STYLE_ID = 'dsh-octo-gateway-host-styles';
 const DICTS = {
-  zh: { panel: 'Octopus 网关' },
-  en: { panel: 'Octopus Gateway' },
+  zh: { panel: '章鱼网关' },
+  zh_hant: { panel: '章魚網關' },
+  en: { panel: 'Octo Gateway' },
 };
 
 const HOST_CSS = `
@@ -148,7 +149,7 @@ function createFloatingModal(ctx) {
       className: 'octo-floating-overlay',
       role: 'dialog',
       'aria-modal': 'true',
-      'aria-label': readHost(ctx).locale === 'en' ? 'Octopus Gateway' : 'Octopus 网关',
+      'aria-label': readHost(ctx).locale === 'en' ? 'Octo Gateway' : readHost(ctx).locale === 'zh_hant' ? '章魚網關' : '章鱼网关',
       onPointerDownCapture: (event) => {
         const panel = event.currentTarget.firstElementChild;
         const inside = event.nativeEvent.composedPath().includes(panel) || panel.contains(event.target);
@@ -167,7 +168,7 @@ function createFloatingModal(ctx) {
       className: 'octo-floating-window',
     }, h('div', {
       ref: hostRef,
-      'data-octopus-host': '',
+      'data-octo-gateway-host': '',
       style: { height: '100%', width: '100%', minHeight: 0, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' },
     })));
   };
@@ -180,7 +181,7 @@ function createSidebarLauncher(ctx, labelThunk) {
     const triggerRef = React.useRef(null);
     React.useEffect(() => { ensureHostStyles(); }, []);
     const wide = Boolean(props && props.wide);
-    const title = typeof labelThunk === 'function' ? labelThunk() : 'Octopus 网关';
+    const title = typeof labelThunk === 'function' ? labelThunk() : '章鱼网关';
     const button = h('button', {
       type: 'button',
       ref: triggerRef,
@@ -230,7 +231,7 @@ function createPanel(ctx) {
     }, []);
     return h('div', {
       ref,
-      'data-octopus-host': '',
+      'data-octo-gateway-host': '',
       style: { height: '100%', width: '100%', minHeight: 0, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' },
     });
   };
@@ -240,17 +241,17 @@ return {
   inject: ['slots', 'locale', 'theme'],
   apply(ctx) {
     ensureHostStyles();
-    ctx.effect(() => OctopusApp.preload(readHost(ctx)), 'octopus: home preload');
+    ctx.effect(() => OctopusApp.preload(readHost(ctx)), 'octo-gateway: home preload');
     ctx.effect(() => {
       const offs = Object.keys(DICTS).map((id) => ctx.locale.register(NS, id, DICTS[id]));
       return () => { for (const off of offs) off(); };
-    }, 'octopus: dictionaries');
+    }, 'octo-gateway: dictionaries');
     ctx.effect(() => () => {
       for (const id of [PROPERTY_STYLE_ID, HOST_STYLE_ID]) {
         const style = document.getElementById(id);
         if (style) style.remove();
       }
-    }, 'octopus: host styles');
+    }, 'octo-gateway: host styles');
     const t = ctx.locale.bind(NS);
     ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
       name: 'sidebar.footer.action', id: PANEL_ID, order: 8, label: () => t('panel'), locale: NS,

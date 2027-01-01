@@ -45,7 +45,7 @@ function hasInnerOverlay(host: HTMLElement | null): boolean {
   if (!host) return false;
   const root = innerRoot(host);
   if (root.querySelector('dialog[open]')) return true;
-  const portal = root.querySelector('[data-octopus-candidate-portal]');
+  const portal = root.querySelector('[data-octo-gateway-candidate-portal]');
   if (!portal || portal.childElementCount === 0) return false;
   return Array.from(portal.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [data-slot="popover-content"]')).some(node => {
     const dialog = node.querySelector('[data-octo-dialog-state]') ?? node;
@@ -172,7 +172,7 @@ export function CandidateFloatingModal({ host, options, open = true, onClose, tr
 
   return (
     <dialog ref={dialogRef} className="candidate-floating-overlay" role="dialog" aria-modal="true"
-      aria-label={host?.locale === 'en' ? 'Octopus Gateway' : '章鱼网关'}
+      aria-label={host?.locale === 'en' ? 'Octo Gateway' : host?.locale === 'zh_hant' ? '章魚網關' : '章鱼网关'}
       onCancel={event => {
         if (!latest.current.open || !dialogRef.current?.open || event.target !== event.currentTarget) return;
         event.preventDefault(); event.stopPropagation();
@@ -198,7 +198,7 @@ export function CandidateFloatingModal({ host, options, open = true, onClose, tr
       onKeyDown={event => { onKeyDown(event); event.stopPropagation(); }}>
       <div className="candidate-floating-window">
         <style>{styles}</style>
-        <div ref={hostRef} data-octopus-host="" style={{ height: '100%', width: '100%', minHeight: 0, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' }} />
+        <div ref={hostRef} data-octo-gateway-host="" style={{ height: '100%', width: '100%', minHeight: 0, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' }} />
       </div>
     </dialog>
   );

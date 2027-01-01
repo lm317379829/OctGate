@@ -62,11 +62,13 @@ test('native modal mounts candidate with explicit host/options, updates host wit
   assert.equal(f.events[0], 'show');
   assert.equal(f.events[1][0], 'mount');
   assert.equal(f.events[1][2], host); assert.equal(f.events[1][3], options);
-  assert.equal(tree.props['aria-label'], 'Octopus Gateway');
+  assert.equal(tree.props['aria-label'], 'Octo Gateway');
   tree = f.render({ host: { scheme: 'light', locale: 'zh_hans' }, onClose: () => calls++ });
   assert.equal(tree.props['aria-label'], '章鱼网关');
+  tree = f.render({ host: { scheme: 'light', locale: 'zh_hant' }, onClose: () => calls++ });
+  assert.equal(tree.props['aria-label'], '章魚網關');
   assert.equal(f.events.filter(item => Array.isArray(item) && item[0] === 'mount').length, 1);
-  assert.equal(f.events.filter(item => Array.isArray(item) && item[0] === 'update').length, 2);
+  assert.equal(f.events.filter(item => Array.isArray(item) && item[0] === 'update').length, 3);
   f.windowListeners.get('keydown')(event());
   assert.equal(calls, 1); assert.equal(f.closes, 0);
   f.cleanup();

@@ -11,7 +11,7 @@ async function request(handler, path) {
   let payload;
   const headers = {};
   const response = { setHeader(key, value) { headers[key] = value; }, end(body) { payload = JSON.parse(body); } };
-  await handler({ url: '/__dsh-octopus/api/v1/' + path, method: 'GET' }, response);
+  await handler({ url: '/__dsh-octo-gateway/api/v1/' + path, method: 'GET' }, response);
   return { status: response.statusCode, headers, payload };
 }
 

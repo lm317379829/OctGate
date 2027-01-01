@@ -21,7 +21,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
             return () => { injectionReleased++; contribution?.(); };
         },
         register(options: { name: string; key: string }, component: React.ComponentType) {
-            check(this === slots && options.name === 'main' && options.key === 'octopus', 'Incorrect panel registration');
+            check(this === slots && options.name === 'main' && options.key === 'octo-gateway', 'Incorrect panel registration');
             registered++; Panel = component;
             return () => { unregistered++; Panel = undefined; };
         },
@@ -39,15 +39,15 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
     }
     const owner = document.createElement('div'); document.body.append(owner);
     const root = createRoot(owner);
-    const keys = ['nav-storage', 'octopus-theme', 'octopus-settings'];
+    const keys = ['nav-storage', 'octo-gateway-theme', 'octo-gateway-settings'];
     const stored = keys.map(key => localStorage.getItem(key));
     localStorage.setItem('nav-storage', JSON.stringify({ state: { currentPage: 'log' }, version: 0 }));
-    localStorage.setItem('octopus-theme', 'system'); localStorage.removeItem('octopus-settings');
+    localStorage.setItem('octo-gateway-theme', 'system'); localStorage.removeItem('octo-gateway-settings');
     globalThis.EventSource = Source as any;
     globalThis.fetch = async (input, init) => {
         const path = String(input);
         if (path.startsWith(base)) return originalFetch(input, init);
-        check(path.startsWith('/__dsh-octopus/'), 'Unexpected network request: ' + path);
+        check(path.startsWith('/__dsh-octo-gateway/'), 'Unexpected network request: ' + path);
         const group = { id: 1, name: 'fixture', mode: 'manual', pinned_item_id: 0, items: [],
             relay_config: { member_max_attempts: 2, member_retry_interval_seconds: 1, member_non_stream_response_timeout_seconds: 120, member_stream_first_event_timeout_seconds: 30, member_stream_total_timeout_seconds: 180, member_cooldown_seconds: 60, member_affinity_seconds: 0, reasoning_filter: false },
             runtime: { group_id: 1, current_item_id: 0, probe_item_id: 0, affinity_until: 0, cooldowns: {}, scores: {}, score_at: {} } };
@@ -65,9 +65,9 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
     try {
         check(registered === 1 && Panel, 'Slot did not receive the candidate panel');
         await React.act(async () => root.render(React.createElement(React.StrictMode, null, React.createElement(Panel!))));
-        const panel = owner.querySelector('[data-octopus-host-panel]')!;
-        await waitFor(() => Boolean(panel.shadowRoot?.querySelector('[data-octopus-page="log"]')), 'Production candidate did not mount');
-        const surface = panel.shadowRoot!.querySelector<HTMLElement>('[data-octopus-candidate]')!;
+        const panel = owner.querySelector('[data-octo-gateway-host-panel]')!;
+        await waitFor(() => Boolean(panel.shadowRoot?.querySelector('[data-octo-gateway-page="log"]')), 'Production candidate did not mount');
+        const surface = panel.shadowRoot!.querySelector<HTMLElement>('[data-octo-gateway-candidate]')!;
         check(hostHooks > 0 && listeners.size === 2, 'Host hooks or subscriptions missing');
         await waitFor(() => sources.filter(source => !source.closed).length === 1, 'Production log subscription did not start');
         check(sources.filter(source => !source.closed).length === 1, 'Production log subscriptions duplicated');
@@ -77,7 +77,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
         await waitFor(() => !surface.classList.contains('dark'), 'Production candidate did not follow host state');
         await React.act(async () => root.render(null));
         await waitFor(() => listeners.size === 0 && sources.every(source => source.closed), 'Production candidate cleanup leaked resources');
-        check(!panel.shadowRoot!.querySelector('[data-octopus-candidate]'), 'Nested production root survived');
+        check(!panel.shadowRoot!.querySelector('[data-octo-gateway-candidate]'), 'Nested production root survived');
         check(errors.length === 0, 'React errors: ' + errors.join('\n'));
         unregisterPanel(); unregisterPanel();
         check(unregistered === 1 && injectionReleased === 1 && !Panel, 'Slot registration cleanup was not idempotent');
@@ -91,7 +91,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
                 return () => { footerInjectionReleased++; release(); };
             },
             register(options: { name: string; id: string; order: number; label: () => string }, component: React.ComponentType<{ wide?: boolean }>) {
-                check(this === footerSlots && options.name === 'sidebar.footer.action' && options.id === 'octopus' && options.order === 8 && options.label() === 'Octopus Gateway', 'Incorrect footer registration');
+                check(this === footerSlots && options.name === 'sidebar.footer.action' && options.id === 'octo-gateway' && options.order === 8 && options.label() === 'Octo Gateway', 'Incorrect footer registration');
                 Launcher = component;
                 return () => { footerReleased++; Launcher = undefined; };
             },
@@ -103,15 +103,15 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
         await React.act(async () => renderLauncher(true));
         const button = owner.querySelector('button')!;
         check(button.querySelector('span') && button.getAttribute('aria-expanded') === 'false', 'Wide launcher not rendered closed');
-        check(!document.querySelector('[data-octopus-launcher-host]'), 'Closed launcher allocated a floating root');
+        check(!document.querySelector('[data-octo-gateway-launcher-host]'), 'Closed launcher allocated a floating root');
         await React.act(async () => button.click());
-        const floatingHost = document.querySelector('[data-octopus-launcher-host]')!;
+        const floatingHost = document.querySelector('[data-octo-gateway-launcher-host]')!;
         await waitFor(() => Boolean(floatingHost.shadowRoot?.querySelector('dialog[open]')), 'Launcher did not open native dialog');
         const dialog = floatingHost.shadowRoot!.querySelector('dialog')!;
-        await waitFor(() => Boolean(floatingHost.shadowRoot?.querySelector('[data-octopus-page="log"]')), 'Launcher application did not mount');
-        const retained = floatingHost.shadowRoot!.querySelector<HTMLElement>('[data-octopus-candidate]')!;
+        await waitFor(() => Boolean(floatingHost.shadowRoot?.querySelector('[data-octo-gateway-page="log"]')), 'Launcher application did not mount');
+        const retained = floatingHost.shadowRoot!.querySelector<HTMLElement>('[data-octo-gateway-candidate]')!;
         await waitFor(() => sources.filter(source => !source.closed).length === 1, 'Floating log stream did not start');
-        const portal = floatingHost.shadowRoot!.querySelector('[data-octopus-candidate-portal]')!;
+        const portal = floatingHost.shadowRoot!.querySelector('[data-octo-gateway-candidate-portal]')!;
         const inner = document.createElement('div'); inner.setAttribute('role', 'dialog'); portal.append(inner);
         dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
         check(dialog.open, 'Inner overlay failed to protect the floating dialog'); inner.remove();
@@ -125,7 +125,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
         check(!owner.querySelector('button span'), 'Rail launcher retained wide text');
         await React.act(async () => owner.querySelector<HTMLButtonElement>('button')!.click());
         await waitFor(() => dialog.open && !retained.hidden, 'Launcher failed to reopen');
-        check(floatingHost.shadowRoot!.querySelector('[data-octopus-candidate]') === retained, 'Reopen replaced retained surface');
+        check(floatingHost.shadowRoot!.querySelector('[data-octo-gateway-candidate]') === retained, 'Reopen replaced retained surface');
         await waitFor(() => sources.filter(source => !source.closed).length === 1, 'Reopened launcher did not resume log stream');
         const groupNav = floatingHost.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Group"]')!;
         groupNav.click();
@@ -163,7 +163,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
         floatingHost.shadowRoot!.querySelector('header')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
         await waitFor(() => !memberPanel(), 'Outside pointer did not close members');
         await React.act(async () => root.render(null));
-        await waitFor(() => !document.querySelector('[data-octopus-launcher-host]') && listeners.size === 0 && sources.every(source => source.closed), 'Launcher disposal leaked roots or subscriptions');
+        await waitFor(() => !document.querySelector('[data-octo-gateway-launcher-host]') && listeners.size === 0 && sources.every(source => source.closed), 'Launcher disposal leaked roots or subscriptions');
         check(errors.length === 0, 'Launcher React errors: ' + errors.join('\n'));
         unregisterLauncher(); unregisterLauncher();
         check(footerReleased === 1 && footerInjectionReleased === 1 && !Launcher, 'Footer cleanup was not idempotent');

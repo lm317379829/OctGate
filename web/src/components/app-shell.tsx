@@ -153,7 +153,7 @@ export function AppShell({ children, actions, notice, embedded = false, version,
                     })}
                 </nav>
                 <SourceLink />
-                <div className="octo-version-badge" title={version ? `Octopus v${version}` : 'Octopus'}>{version ? `v${version}` : '—'}</div>
+                <div className="octo-version-badge" title={version ? `Octo Gateway v${version}` : 'Octo Gateway'}>{version ? `v${version}` : '—'}</div>
                 </div>
             </div>
 

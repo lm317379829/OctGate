@@ -55,7 +55,7 @@ export function createHostPanel(ctx: HostStateContext, hostReact: HostReact, css
         }, []);
         return hostReact.createElement('div', {
             ref: nodeRef,
-            'data-octopus-host-panel': '',
+            'data-octo-gateway-host-panel': '',
             style: { height: '100%', width: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' },
         });
     };

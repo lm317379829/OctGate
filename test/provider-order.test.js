@@ -12,6 +12,6 @@ test('registers groups in case-insensitive alphabetical order, then Han names', 
     { id: 6, name: '星驰' },
   ]);
   assert.deepEqual(providerIdsInDisplayOrder(groups), [
-    'octopus-g3', 'octopus-g5', 'octopus-g2', 'octopus-g4', 'octopus-g6', 'octopus-g7',
+    'octo-g3', 'octo-g5', 'octo-g2', 'octo-g4', 'octo-g6', 'octo-g7',
   ]);
 });

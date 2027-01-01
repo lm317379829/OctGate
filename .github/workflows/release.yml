@@ -31,7 +31,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
           cache: pnpm
 
       # npm Trusted Publishing requires npm >= 11.5.1; keep a known-compatible floor.
@@ -74,12 +73,39 @@ jobs:
         id: published
         shell: bash
         run: |
-          set -uo pipefail
-          version="$(node -p "require('./package.json').version")"
-          if npm view "dsh-octopus-gateway@$version" version >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "dsh-octopus-gateway@$version already exists; skipping publish"
-          fi
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+          const packageName = manifest.name;
+          const version = manifest.version;
+          const registry = manifest.publishConfig?.registry;
+          if (!packageName || !version || !registry) {
+            throw new Error('package.json must define name, version, and publishConfig.registry');
+          }
+
+          const metadataUrl = new URL(encodeURIComponent(packageName), registry);
+          const response = await fetch(metadataUrl);
+          if (response.status === 404) {
+            console.log(`${packageName} is not present in the public registry; publish may proceed`);
+            process.exit(0);
+          }
+          if (!response.ok) {
+            throw new Error(`Registry lookup failed with HTTP ${response.status}; refusing to publish`);
+          }
+
+          const metadata = await response.json();
+          if (metadata.name !== packageName || !metadata.versions || typeof metadata.versions !== 'object' || Array.isArray(metadata.versions)) {
+            throw new Error('Registry returned invalid package metadata; refusing to publish');
+          }
+          if (Object.hasOwn(metadata.versions, version)) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'skip=true\n');
+            console.log(`${packageName}@${version} already exists; skipping publish`);
+          } else {
+            console.log(`${packageName}@${version} is absent; publish may proceed`);
+          }
+          NODE
 
       - name: Publish
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && steps.published.outputs.skip != 'true'

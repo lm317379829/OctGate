@@ -25,7 +25,7 @@ async function fixture({ raf = true, invalidate = async () => {} } = {}) {
   const imports = {
     react,
     '@tanstack/react-query': { useMutation: options => options, useQuery: options => options, useQueryClient: () => active.queries },
-    './client': { apiUrl: path => '/__dsh-octopus' + path, apiRequest: async (path, options) => { requests.push({ path, options }); return null; } },
+    './client': { apiUrl: path => '/__dsh-octo-gateway' + path, apiRequest: async (path, options) => { requests.push({ path, options }); return null; } },
   };
   const context = createContext({ Date: { now: () => now }, EventSource: Stream,
     requestAnimationFrame: raf ? fn => { const id = nextId++; frames.set(id, fn); return id; } : undefined,
@@ -159,7 +159,7 @@ test('completions during pending refresh trigger another batch and rejection nev
 test('retention precedes authoritative snapshot, deduplicates and sorts IDs without hardcoded 100 cap', async () => {
   const f = await fixture(), instance = f.create(); f.render(instance);
   const source = f.sources[0];
-  assert.equal(source.url, '/__dsh-octopus/api/v1/log/overview/stream');
+  assert.equal(source.url, '/__dsh-octo-gateway/api/v1/log/overview/stream');
   source.emit('retention', 250);
   source.emit('snapshot', Array.from({ length: 180 }, (_, i) => row(i + 1)));
   assert.equal(f.render(instance).logs.length, 180);

@@ -130,7 +130,7 @@ test('HTTP route handles manual key queries without returning it and disables re
   globalThis.fetch = async (url, init) => { assert.equal(url, request.url); assert.equal(new Headers(init.headers).get('authorization'), 'Bearer transient-secret'); return { ok: true, json: async () => ({ balance: 31.5 }) }; };
   try {
     const req = Readable.from([Buffer.from(JSON.stringify({ url: request.url, json_path: '$.balance', key_source: 'manual', key: 'transient-secret', allow_custom_host: true }))]);
-    req.url = '/__dsh-octopus/api/v1/channel/balance'; req.method = 'POST';
+    req.url = '/__dsh-octo-gateway/api/v1/channel/balance'; req.method = 'POST';
     // Numeric IP bypasses DNS only in this isolated fixture; the network call is intercepted.
     const data = JSON.parse(req.read()?.toString() || '{}');
     data.url = 'https://93.184.216.34/v1/usage';

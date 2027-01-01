@@ -95,7 +95,7 @@ test('card cache endpoint reads the shared result without another upstream reque
   const monitor=getChannelBalanceMonitor(store,{fetcher:async()=>{calls++;return{ok:true,json:async()=>({balance:5})}}});
   await monitor.refreshAfterSuccess(1);
   const handler=createHttpHandler({store}),headers={};let payload;
-  await handler({url:'/__dsh-octopus/api/v1/channel/balance-cache',method:'GET'},{setHeader(k,v){headers[k]=v},end(text){payload=JSON.parse(text)}});
+  await handler({url:'/__dsh-octo-gateway/api/v1/channel/balance-cache',method:'GET'},{setHeader(k,v){headers[k]=v},end(text){payload=JSON.parse(text)}});
   assert.equal(payload.data[1].balance,'5');assert.equal(calls,1);assert.equal(headers['cache-control'],'no-store');
   assert.equal(JSON.stringify(payload).includes('fixture-secret'),false);
 });

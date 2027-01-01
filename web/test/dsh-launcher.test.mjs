@@ -55,7 +55,7 @@ test('host-only hooks and native SVG stay in host renderer; closed first render 
     assert.equal(tree.runtime, 'host'); assert.equal(tree.type, 'button'); assert.equal(tree.props['aria-haspopup'], 'dialog');
     assert.equal(tree.props['aria-expanded'], false); assert.ok(tree.props.className.includes('rail'));
     assert.equal(tree.props.children[0].type, 'svg'); assert.equal(tree.props.children[1], null);
-    assert.equal(tree.props.title, 'Octopus Gateway'); assert.equal(f.roots.length, 0); assert.equal(f.owner.body.children.length, 0);
+    assert.equal(tree.props.title, 'Octo Gateway'); assert.equal(f.roots.length, 0); assert.equal(f.owner.body.children.length, 0);
     tree = f.render({ wide: true }); assert.equal(tree.props.children[1].type, 'span'); assert.equal(tree.props.className.includes('rail'), false);
     assert.equal(f.subscriptions, 1); f.cleanup(); f.flush(); assert.equal(f.disconnects, 1); assert.equal(f.owner.head.children.length, 0);
 });
@@ -121,7 +121,7 @@ test('notifications during effect replay retain latest host and callbacks after 
     const f = await fixture(); click(f.render()); f.render(); const publisher = f.capturePublisher();
     f.replay(() => publisher({ scheme: 'light', locale: 'zh_hant' })); f.flush();
     assert.equal(f.roots[0].trees.at(-1).props.host.locale, 'zh_hant');
-    assert.equal(f.render({ wide: true }).props.title, '章鱼网关');
+    assert.equal(f.render({ wide: true }).props.title, '章魚網關');
     f.cleanup(); f.flush(); const trees = f.roots[0].trees.length;
     publisher({ scheme: 'dark', locale: 'en' }); assert.equal(f.roots[0].trees.length, trees);
 });

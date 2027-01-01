@@ -50,7 +50,7 @@ export function CandidateApplication({ active, portal, onClose }: { active: bool
             </div>}
             {(['home', 'channel', 'group', 'log', 'setting'] as const).map(name => visited.current.has(name) && (
                 <Activity key={name} mode={active && page === name ? 'visible' : 'hidden'}>
-                    <div data-octopus-page={name} className="h-full min-h-0">
+                    <div data-octo-gateway-page={name} className="h-full min-h-0">
                         {name === 'home' && <Home />}
                         {name === 'channel' && <Channel active={active && page === 'channel'} />}
                         {name === 'group' && <Group />}

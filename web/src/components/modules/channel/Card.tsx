@@ -70,7 +70,7 @@ function CardBody({ channel, balance, dailyStats, active = true }: CardProps) {
         stage.className = 'rounded-3xl bg-card px-4 py-2 text-card-foreground';
         Object.assign(stage.style, { position: 'fixed', top: '0', left: '-10000px', width: '768px' });
         stage.appendChild(content.cloneNode(true));
-        (content.closest('[data-octopus-candidate]') ?? content.parentElement)!.appendChild(stage);
+        (content.closest('[data-octo-gateway-candidate]') ?? content.parentElement)!.appendChild(stage);
         setIsSharing(true);
         try {
             const blob = await snapdom.toBlob(stage, { type: 'png', scale: 2, embedFonts: true, exclude: ['[data-share-exclude]'], excludeMode: 'remove' });

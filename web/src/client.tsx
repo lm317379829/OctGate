@@ -68,7 +68,7 @@ export function mount(container: HTMLElement, host?: Partial<HostState>, options
   const state = mergeHost(host);
   const page = readPage(options);
   const surface = container.ownerDocument.createElement('div');
-  surface.setAttribute('data-octopus-candidate', '');
+  surface.setAttribute('data-octo-gateway-candidate', '');
   surface.className = 'octo-root';
   surface.hidden = false;
   surface.inert = false;
@@ -77,7 +77,7 @@ export function mount(container: HTMLElement, host?: Partial<HostState>, options
   content.className = 'h-full';
   Object.assign(content.style, { minHeight: '0' });
   const portal = container.ownerDocument.createElement('div');
-  portal.setAttribute('data-octopus-candidate-portal', '');
+  portal.setAttribute('data-octo-gateway-candidate-portal', '');
   portal.className = 'octo-portal';
   Object.assign(portal.style, { position: 'absolute', inset: '0', zIndex: '50', pointerEvents: 'none' });
   surface.appendChild(content);
@@ -101,7 +101,7 @@ function render(instance: Instance) {
         <LocaleProvider scope={surface} host={host}>
           <PortalProvider container={portal}>
             <TooltipProvider>
-              <style>{'[data-octopus-candidate-portal]:empty{display:none}[data-octopus-candidate-portal]>:not(.pointer-events-none){pointer-events:auto}'}</style>
+              <style>{'[data-octo-gateway-candidate-portal]:empty{display:none}[data-octo-gateway-candidate-portal]>:not(.pointer-events-none){pointer-events:auto}'}</style>
               <AppNavigationProvider>
               <PageActionsProvider>
               {page === 'app' ? (

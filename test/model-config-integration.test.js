@@ -43,7 +43,7 @@ test('adapter returns exact configured efforts and auto intersection',async()=>{
  const group=s.groupCreate({name:'test',mode:'failover',items:[{channel_grant_id:a.id},{channel_grant_id:b.id}]});
  s.modelConfigSave({name:'alias',channel_id:ch.id,overrides:{reasoningEfforts:['low','high'],defaultEffort:'high',contextWindow:10000}});
  s.modelConfigSave({name:'alias',channel_id:other.id,overrides:{reasoningEfforts:['high','max'],contextWindow:8000}});
- const adapter=createOctopusAdapter({store:s,runtime:{}}),provider='octopus-g'+group.id;
+ const adapter=createOctopusAdapter({store:s,runtime:{}}),provider='octo-g'+group.id;
  const auto=await adapter.resolveModel(provider,'auto');
  assert.deepEqual(auto.reasoning.efforts.map(e=>e.id),['high']);assert.equal(auto.context.contextWindow,8000);
  const models=await adapter.listModels(provider);const exact=models.find(m=>m.id!=='auto');
@@ -57,7 +57,7 @@ test('failover labels auto while manual hides it from discovery but keeps resolu
   const failover=s.groupCreate({name:'fallbacks',mode:'failover',items:[{channel_grant_id:grant.id}]});
   const manual=s.groupCreate({name:'pick',mode:'manual',items:[{channel_grant_id:grant.id}]});
   const adapter=createOctopusAdapter({store:s,runtime:{}});
-  const failoverProvider=`octopus-g${failover.id}`,manualProvider=`octopus-g${manual.id}`;
+  const failoverProvider=`octo-g${failover.id}`,manualProvider=`octo-g${manual.id}`;
   const failoverAuto=await adapter.resolveModel(failoverProvider,'auto');
   assert.equal(failoverAuto.name,'自动·故障转移');
   const failoverModels=await adapter.listModels(failoverProvider);

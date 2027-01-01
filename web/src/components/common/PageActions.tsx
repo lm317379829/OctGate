@@ -123,7 +123,7 @@ function useSearchShortcut(input: React.RefObject<HTMLInputElement | null>, setE
             if (!field?.isConnected) return;
             // 参考版只看插件是否可见, 不看按键来自哪个节点: 点击空白处后焦点会落到
             // body, 若要求事件在插件内部就会漏掉这次快捷键。
-            const surface = field.closest<HTMLElement>('[data-octopus-candidate]');
+            const surface = field.closest<HTMLElement>('[data-octo-gateway-candidate]');
             if (!surface || surface.hidden || surface.inert) return;
             // 插件整体挂在一个 role="dialog" 的浮窗里, 不能把任何 dialog 都当成编辑弹层,
             // 只跳过真正打开的内层弹层。

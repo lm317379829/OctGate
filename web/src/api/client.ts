@@ -37,7 +37,7 @@ export function setAPIKey(value: string | null) {
 
 // Keep JSON requests and future EventSource callers on the same DSH origin and route.
 export function apiUrl(path: string): string {
-    return `/__dsh-octopus${path}`;
+    return `/__dsh-octo-gateway${path}`;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {

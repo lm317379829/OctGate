@@ -28,7 +28,7 @@ export function registerHostPanel(
         releaseInjection = slots.inject('main', () => {
             if (!alive) return () => {};
             let unregister: () => void;
-            try { unregister = slots.register({ name: 'main', key: 'octopus' }, component); }
+            try { unregister = slots.register({ name: 'main', key: 'octo-gateway' }, component); }
             catch (error) {
                 try { dispose(); } catch { /* Keep the registration failure. */ }
                 throw error;

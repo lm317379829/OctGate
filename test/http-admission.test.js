@@ -26,7 +26,7 @@ test('the registered HTTP handler accepts an owner peer already authenticated by
     const handler = protectHttpHandler(raw);
     const peer = owner(new AbortController().signal);
     for (const path of ['channel/stats', 'group/list']) {
-      const req = { method: 'GET', url: '/__dsh-octopus/api/v1/' + path, headers: {} };
+      const req = { method: 'GET', url: '/__dsh-octo-gateway/api/v1/' + path, headers: {} };
       const res = response();
       await handler(req, res, peer);
       assert.equal(res.statusCode, 200);
@@ -51,7 +51,7 @@ test('host admission refuses every route before body transfer or business dispat
     let dispatched = 0;
     const handler = protectHttpHandler(() => { dispatched++; });
     for (const [method, path] of routes) {
-      const req = { method, url: '/__dsh-octopus/api/v1/' + path, headers: { cookie: 'fixture' }, on() { throw Error('Body was read'); } };
+      const req = { method, url: '/__dsh-octo-gateway/api/v1/' + path, headers: { cookie: 'fixture' }, on() { throw Error('Body was read'); } };
       const res = response();
       await handler(req, res, peer);
       assert.equal(res.statusCode, rejection);
@@ -70,12 +70,12 @@ test('authenticated owners receive real HTTP and SSE responses and scope disposa
   const handler = protectHttpHandler(raw);
   try {
     const req = new EventEmitter();
-    Object.assign(req, { method: 'GET', url: '/__dsh-octopus/api/v1/health', headers: {} });
+    Object.assign(req, { method: 'GET', url: '/__dsh-octo-gateway/api/v1/health', headers: {} });
     const health = response();
     await handler(req, health, peer);
     assert.equal(JSON.parse(health.body).data.status, 'ok');
     assert.equal(health.listenerCount('close'), 0);
-    req.url = '/__dsh-octopus/api/v1/log/overview/stream';
+    req.url = '/__dsh-octo-gateway/api/v1/log/overview/stream';
     const stream = response();
     await handler(req, stream, peer);
     assert.equal(stream.headers['content-type'], 'text/event-stream; charset=utf-8');
@@ -105,7 +105,7 @@ test('removed feature endpoints are not routable', async () => {
       ['GET', 'channel/xingchi-login?channel_id=1'],
       ['POST', 'channel/xingchi-login'],
     ]) {
-      const req = { method, url: '/__dsh-octopus/api/v1/' + path, headers: {} };
+      const req = { method, url: '/__dsh-octo-gateway/api/v1/' + path, headers: {} };
       const res = response();
       await handler(req, res, peer);
       assert.equal(res.statusCode, 404, `${method} ${path} should be removed`);
@@ -132,7 +132,7 @@ test('capability preview reads only selected available grants and never saves th
       channel_grant_ids: store.channelGrantCandidates().filter(grant => grant.available && grant.model_name === model).map(grant => grant.id),
       capability_overrides: { maxOutputTokens: 3072 },
     }))]);
-    Object.assign(req, { method: 'POST', url: '/__dsh-octopus/api/v1/group/model-capabilities/preview', headers: {} });
+    Object.assign(req, { method: 'POST', url: '/__dsh-octo-gateway/api/v1/group/model-capabilities/preview', headers: {} });
     const res = response();
     await handler(req, res, owner(new AbortController().signal));
     assert.equal(res.statusCode, 200, res.body);
@@ -161,7 +161,7 @@ test('capability preview rejects empty, duplicate, unavailable and wrong-model g
     const unavailableId = store.channelGrantCandidates().find(grant => grant.model_name === 'other-model').id;
     for (const grantIds of [[], [availableId, availableId], [availableId, unavailableId], [999999]]) {
       const req = Readable.from([Buffer.from(JSON.stringify({ model_name: 'preview-model', channel_grant_ids: grantIds }))]);
-      Object.assign(req, { method: 'POST', url: '/__dsh-octopus/api/v1/group/model-capabilities/preview', headers: {} });
+      Object.assign(req, { method: 'POST', url: '/__dsh-octo-gateway/api/v1/group/model-capabilities/preview', headers: {} });
       const res = response();
       await handler(req, res, owner(new AbortController().signal));
       assert.equal(res.statusCode, 400, `selection ${JSON.stringify(grantIds)} must be rejected`);
@@ -181,7 +181,7 @@ test('backup import synchronizes an updated channel limit into the live limiter'
     const dump = store.exportAll();
     dump.channels[0].max_concurrent_requests = 3;
     const req = Readable.from([Buffer.from(JSON.stringify(dump))]);
-    Object.assign(req, { method: 'POST', url: '/__dsh-octopus/api/v1/setting/import', headers: { 'content-type': 'application/json' } });
+    Object.assign(req, { method: 'POST', url: '/__dsh-octo-gateway/api/v1/setting/import', headers: { 'content-type': 'application/json' } });
     const res = response();
     await handler(req, res, owner(new AbortController().signal));
     assert.equal(res.statusCode, 200, res.body);
@@ -192,7 +192,7 @@ test('backup import synchronizes an updated channel limit into the live limiter'
 test('registered prefix requires host authentication before the host request waterfall', () => {
   const source = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
   assert.match(source, /export const inject\s*=\s*\[[^\]]*['"]connection['"]/);
-  assert.match(source, /path: '\/__dsh-octopus',\s*auth: 'required',\s*handler: protectHttpHandler\(\(req, res\) =>\s*ctx\.waterfall\('connection\/request', req, res, \(\) => httpHandler\(req, res\)\)\)/);
+  assert.match(source, /path: '\/__dsh-octo-gateway',\s*auth: 'required',\s*handler: protectHttpHandler\(\(req, res\) =>\s*ctx\.waterfall\('connection\/request', req, res, \(\) => httpHandler\(req, res\)\)\)/);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.engines.dsh, '>=0.2.2-rc.5');
 });

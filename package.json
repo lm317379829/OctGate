@@ -1,6 +1,6 @@
 {
-  "name": "dsh-octopus-gateway",
-  "version": "1.2.1",
+  "name": "dsh-octo-gateway",
+  "version": "1.2.2",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

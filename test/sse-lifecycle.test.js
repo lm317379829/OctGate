@@ -49,11 +49,11 @@ test('closeAllStreams terminates active SSE log and group streams cleanly', asyn
         req.on('error', reject);
       });
 
-    const logStream = await readSseUntil('/__dsh-octopus/api/v1/log/overview/stream');
+    const logStream = await readSseUntil('/__dsh-octo-gateway/api/v1/log/overview/stream');
     assert.match(logStream.data, /event: snapshot/);
     assert.match(logStream.data, /deepseek-flash/);
 
-    const groupStream = await readSseUntil('/__dsh-octopus/api/v1/group/events');
+    const groupStream = await readSseUntil('/__dsh-octo-gateway/api/v1/group/events');
     assert.match(groupStream.data, /: connected/);
 
     handler.closeAllStreams();
@@ -76,7 +76,7 @@ test('clearing logs broadcasts the remaining active logs without changing homepa
   const { server, port } = await startServer(handler);
   const events = [];
   const unsubscribe = runtime.subscribeLogEvents((type, data) => events.push([type, data]));
-  const base = `http://127.0.0.1:${port}/__dsh-octopus/api/v1`;
+  const base = `http://127.0.0.1:${port}/__dsh-octo-gateway/api/v1`;
   const stats = async () => {
     const response = await fetch(`${base}/stats/total`);
     assert.equal(response.status, 200);

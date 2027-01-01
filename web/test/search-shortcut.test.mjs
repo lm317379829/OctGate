@@ -27,7 +27,7 @@ async function fixture(initialPage, { openEditor = false, outerShell = true } = 
   const field = {
     isConnected: true, ownerDocument: doc,
     getRootNode: () => doc,
-    closest: selector => (outerShell && selector === '[data-octopus-candidate]' ? shell : null),
+    closest: selector => (outerShell && selector === '[data-octo-gateway-candidate]' ? shell : null),
     focus: () => focused.push('focus'),
     select: () => focused.push('select'),
   };

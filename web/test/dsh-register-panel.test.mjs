@@ -46,7 +46,7 @@ async function fixture({ declared = true, missing = false, failRegister = false,
 test('import is inert and explicit registration preserves receivers and exact main key', async () => {
     const f = await fixture(); assert.deepEqual(f.calls, []);
     const dispose = f.register();
-    assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), [['factory'], ['register', { name: 'main', key: 'octopus' }]]);
+    assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), [['factory'], ['register', { name: 'main', key: 'octo-gateway' }]]);
     assert.equal(f.registrations.size, 1);
     dispose(); dispose(); assert.equal(f.registrations.size, 0); assert.equal(f.releases, 1); assert.equal(f.injectDisposals, 1);
 });

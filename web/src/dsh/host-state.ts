@@ -13,7 +13,7 @@ interface LocaleService {
 }
 interface SlotsService {
     inject(key: 'main' | 'sidebar.footer.action', callback: () => () => void): () => void;
-    register(options: { name: 'main'; key: 'octopus' } | { name: 'sidebar.footer.action'; id: 'octopus'; order: number; label: () => string }, component: ComponentType<any>): () => void;
+    register(options: { name: 'main'; key: 'octo-gateway' } | { name: 'sidebar.footer.action'; id: 'octo-gateway'; order: number; label: () => string }, component: ComponentType<any>): () => void;
 }
 interface LayoutService {
     selectPanel(panelId: null): void;

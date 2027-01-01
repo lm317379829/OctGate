@@ -47,7 +47,7 @@ test('group provider names use the Chinese gateway brand', () => {
     const group = store.groupCreate({ name: 'fixture group', mode: 'manual', items: [{ channel_grant_id: grant.id }] });
     const adapter = createOctopusAdapter({ store, runtime: {} });
 
-    assert.equal(adapter.providerInfo(`octopus-g${group.id}`).name, '章鱼网关·fixture group');
+    assert.equal(adapter.providerInfo(`octo-g${group.id}`).name, '章鱼网关·fixture group');
   } finally {
     store.close();
   }

@@ -40,18 +40,18 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     const renderModal = (open: boolean) => modalRoot.render(createElement(StrictMode, null, createElement(CandidateFloatingModal, { open, onClose() {}, options: { page: 'model' } })));
     try {
       await act(async () => { renderModal(false); });
-      check(!modalOwner.querySelector('[data-octopus-candidate]'), 'Closed modal mounted prematurely');
+      check(!modalOwner.querySelector('[data-octo-gateway-candidate]'), 'Closed modal mounted prematurely');
       await act(async () => { renderModal(true); });
       const dialog = modalOwner.querySelector('dialog')!;
-      const retained = modalOwner.querySelector('[data-octopus-candidate]') as HTMLElement;
+      const retained = modalOwner.querySelector('[data-octo-gateway-candidate]') as HTMLElement;
       check(dialog.open && retained, 'Native modal failed to open');
       await act(async () => { renderModal(false); });
       check(!dialog.open && retained.hidden, 'Native modal failed to park');
       await act(async () => { renderModal(true); });
-      check(dialog.open && !retained.hidden && modalOwner.querySelector('[data-octopus-candidate]') === retained, 'Native modal did not reuse surface');
+      check(dialog.open && !retained.hidden && modalOwner.querySelector('[data-octo-gateway-candidate]') === retained, 'Native modal did not reuse surface');
       await act(async () => { modalRoot.render(null); });
       await act(async () => { renderModal(true); });
-      check(modalOwner.querySelector('dialog')?.open && modalOwner.querySelector('[data-octopus-candidate]'), 'Initially open StrictMode modal failed');
+      check(modalOwner.querySelector('dialog')?.open && modalOwner.querySelector('[data-octo-gateway-candidate]'), 'Initially open StrictMode modal failed');
     } finally { await act(async () => { modalRoot.unmount(); }); modalOwner.remove(); }
     check(reactErrors.length === 0, 'React lifecycle warnings: ' + reactErrors.join('\n'));
     const sources: any[] = [];
@@ -68,7 +68,7 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     const logOwner = document.createElement('div'); document.body.append(logOwner);
     try {
       await act(async () => { mount(logOwner, { locale: 'en' }, { page: 'log' }); });
-      check(sources.length === 1 && sources[0].url === '/__dsh-octopus/api/v1/log/overview/stream', 'Log page did not subscribe');
+      check(sources.length === 1 && sources[0].url === '/__dsh-octo-gateway/api/v1/log/overview/stream', 'Log page did not subscribe');
       await act(async () => { sources[0].emit('retention', 250); sources[0].emit('snapshot', []); });
       check(logOwner.textContent?.includes('No logs'), 'Log snapshot did not render empty state');
       await act(async () => { setVisible(logOwner, false); });
@@ -86,7 +86,7 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     let failSave = false;
     globalThis.fetch = async (input, init) => {
       const path = String(input);
-      check(path.startsWith('/__dsh-octopus/api/v1/setting/'), 'Unexpected settings request');
+      check(path.startsWith('/__dsh-octo-gateway/api/v1/setting/'), 'Unexpected settings request');
       if (path.endsWith('/set')) {
         const data = JSON.parse(String(init?.body)); savedSettings.push(data);
         if (failSave) return new Response(JSON.stringify({ message: 'offline failure' }), { status: 500 });
@@ -140,7 +140,7 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
       });
       check(appOwners[1].querySelector<HTMLInputElement>('input[aria-label="Search logs"]')!.value === '', 'Log filters crossed instance boundary');
       check(sources.filter(source => !source.closed).length === 2, 'Log toolbar duplicated subscriptions');
-      const firstLog = appOwners[0].querySelector('[data-octopus-page="log"]');
+      const firstLog = appOwners[0].querySelector('[data-octo-gateway-page="log"]');
       const navigate = async (owner: HTMLElement, label: string) => {
         const button = owner.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
         check(button, 'Application navigation missing ' + label);
@@ -152,7 +152,7 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
       check(sources.filter(source => !source.closed && source.url.endsWith('/log/overview/stream')).length === 1, 'Inactive log page retained its stream');
       await navigate(appOwners[0], 'Log');
       await waitFor(() => sources.filter(source => !source.closed && source.url.endsWith('/log/overview/stream')).length === 2, 'Returning log page failed to resume');
-      check(appOwners[0].querySelector('[data-octopus-page="log"]') === firstLog, 'Activity replaced retained page nodes');
+      check(appOwners[0].querySelector('[data-octo-gateway-page="log"]') === firstLog, 'Activity replaced retained page nodes');
       check(appOwners[0].querySelector<HTMLInputElement>('input[aria-label="Search logs"]')?.value === 'first-log-only', 'Log filters did not survive navigation');
       await navigate(appOwners[0], 'Setting');
       const retentionInput = () => {
@@ -191,8 +191,8 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     check(sources.every(source => source.closed), 'Application disposal leaked streams');
     check(reactErrors.length === 0, 'Application React lifecycle warnings: ' + reactErrors.join('\n'));
     const hostOwner = document.createElement('div'); document.body.append(hostOwner);
-    const preferences = ['octopus-theme', 'octopus-settings'].map(key => [key, localStorage.getItem(key)] as const);
-    localStorage.setItem('octopus-theme', 'system'); localStorage.removeItem('octopus-settings');
+    const preferences = ['octo-gateway-theme', 'octo-gateway-settings'].map(key => [key, localStorage.getItem(key)] as const);
+    localStorage.setItem('octo-gateway-theme', 'system'); localStorage.removeItem('octo-gateway-settings');
     let scheme: 'light' | 'dark' = 'dark', language = 'zh-HK';
     const hostListeners = new Set<() => void>();
     const listen = (fn: () => void) => { const subscription = () => fn(); hostListeners.add(subscription); return () => { hostListeners.delete(subscription); }; };
@@ -223,13 +223,13 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     const HostPanel = createHostPanel(hostContext, HostReact, ':host{display:block;height:700px}');
     try {
       await act(async () => { panelRoot.render(createElement(StrictMode, null, createElement(HostPanel))); });
-      const panel = panelOwner.querySelector('[data-octopus-host-panel]') as HTMLElement;
-      await waitFor(() => Boolean(panel.shadowRoot?.querySelector('[data-octopus-page="log"]')), 'Host panel failed to mount app inside shadow');
+      const panel = panelOwner.querySelector('[data-octo-gateway-host-panel]') as HTMLElement;
+      await waitFor(() => Boolean(panel.shadowRoot?.querySelector('[data-octo-gateway-page="log"]')), 'Host panel failed to mount app inside shadow');
       check(panel.shadowRoot?.querySelector('style')?.textContent?.includes(':host'), 'Host panel CSS missing');
       check(hostListeners.size === 2, 'StrictMode panel duplicated host subscriptions');
       await act(async () => { panelRoot.render(null); });
       check(hostListeners.size === 0, 'Host panel leaked subscriptions');
-      check(!panel.shadowRoot?.querySelector('[data-octopus-candidate]'), 'Host panel leaked nested root');
+      check(!panel.shadowRoot?.querySelector('[data-octo-gateway-candidate]'), 'Host panel leaked nested root');
     } finally {
       await act(async () => { panelRoot.unmount(); }); panelOwner.remove(); globalThis.EventSource = originalSource;
       if (panelNav === null) localStorage.removeItem('nav-storage'); else localStorage.setItem('nav-storage', panelNav);
@@ -243,14 +243,14 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
     const balanceConfig = { url: 'https://balance.example/api/user/self', json_path: '$.data.quota', key_source: 'access_token' as const, key_name: '', divisor: 500000 };
     globalThis.fetch = async (input, init) => {
       const path = String(input);
-      check(path.startsWith('/__dsh-octopus/api/v1/channel/balance'), 'Unexpected balance request');
+      check(path.startsWith('/__dsh-octo-gateway/api/v1/channel/balance'), 'Unexpected balance request');
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       const kind = path.includes('balance-token') ? body ? 'token' : 'status' : 'query';
       balanceCalls.push({ kind, body });
       if (kind === 'token' && failToken) return new Response(JSON.stringify({ message: 'balance_token_save_failed' }), { status: 503 });
       return new Response(JSON.stringify({ data: kind === 'query' ? { balance: '12.5' } : { configured: true, available: true } }));
     };
-    const balancePreference = localStorage.getItem('octopus-settings'); localStorage.removeItem('octopus-settings');
+    const balancePreference = localStorage.getItem('octo-gateway-settings'); localStorage.removeItem('octo-gateway-settings');
     try {
       await act(async () => { balanceRoot.render(createElement(LocaleProvider, { host: { scheme: 'light', locale: 'en' }, children: createElement(FormBalance, {
         channelId: 7, baseUrl: 'https://balance.example', keys: [{ name: 'primary', key: 'fixture-saved-key', enabled: true }], config: balanceConfig,
@@ -280,7 +280,7 @@ const check = (condition: unknown, message: string) => { if (!condition) throw E
       check(!JSON.stringify(balanceCalls.filter(call => call.kind === 'config')).includes('fixture-manual-key'), 'Manual key persisted in configuration');
     } finally {
       await act(async () => { balanceRoot.unmount(); }); balanceOwner.remove(); globalThis.fetch = balanceFetch;
-      if (balancePreference === null) localStorage.removeItem('octopus-settings'); else localStorage.setItem('octopus-settings', balancePreference);
+      if (balancePreference === null) localStorage.removeItem('octo-gateway-settings'); else localStorage.setItem('octo-gateway-settings', balancePreference);
     }
     check(reactErrors.length === 0, 'Balance React lifecycle warnings: ' + reactErrors.join('\n'));
     return { balanceSaveOrderAndRetry: true, hostPanelShadowLifecycle: true, hostBindingProvidersSynchronized: true, applicationNavigationIsolated: true, activityPageRetained: true, realSettingsSaveAndRetry: true, logSubscriptionReleased: true, realReact: true, realModelFactory: true, coalescedEditorCleared: true, surfaceRetained: true, nativeDialogReused: true, requests: requests.length, reactErrors };

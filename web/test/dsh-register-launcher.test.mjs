@@ -52,9 +52,10 @@ test('import is inert; explicit footer registration preserves receiver and exact
     const f = await fixture(); assert.deepEqual(f.calls, []); const dispose = f.register();
     const options = f.calls[1][1];
     assert.deepEqual(Object.keys(options).sort(), ['id', 'label', 'name', 'order']);
-    assert.equal(options.name, 'sidebar.footer.action'); assert.equal(options.id, 'octopus'); assert.equal(options.order, 8);
-    assert.equal(options.label(), 'Octopus Gateway'); f.setLocale('zh-HK'); assert.equal(options.label(), '章鱼网关');
-    f.setLocale('fr-FR'); assert.equal(options.label(), 'Octopus Gateway');
+    assert.equal(options.name, 'sidebar.footer.action'); assert.equal(options.id, 'octo-gateway'); assert.equal(options.order, 8);
+    assert.equal(options.label(), 'Octo Gateway'); f.setLocale('zh-CN'); assert.equal(options.label(), '章鱼网关');
+    f.setLocale('zh-TW'); assert.equal(options.label(), '章魚網關');
+    f.setLocale('fr-FR'); assert.equal(options.label(), 'Octo Gateway');
     assert.equal(f.registrations.size, 1); dispose(); dispose();
     assert.equal(f.releases, 1); assert.equal(f.injectDisposals, 1); assert.equal(f.registrations.size, 0);
     const noLocale = await fixture({ noLocale: true }); const release = noLocale.register(); assert.equal(noLocale.calls[1][1].label(), '章鱼网关'); release();

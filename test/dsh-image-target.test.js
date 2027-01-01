@@ -29,7 +29,7 @@ test('adapter image target fallback includes all DSH byte fields', () => {
     getBridge: () => null,
     ensureBridge: async () => null,
   });
-  const target = adapter.imageRequestTarget('octopus-g1', 'model', {
+  const target = adapter.imageRequestTarget('octo-g1', 'model', {
     width: 640,
     height: 480,
     bytes: 12345,

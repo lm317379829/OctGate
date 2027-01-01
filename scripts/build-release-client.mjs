@@ -11,9 +11,8 @@ const sources = [
   'src/dsh/loader-end.js.txt',
 ];
 const prefix = read(sources[0]);
-assert.equal(prefix.split("id: '@local/local-octopus'").length, 2);
-const bundle = prefix.replace("id: '@local/local-octopus'", "id: 'dsh-octopus-gateway'")
-  + read(sources[1]).trimEnd() + '\n' + read(sources[2]) + read(sources[3]) + read(sources[4]);
+assert.equal(prefix.split("id: 'dsh-octo-gateway'").length, 2);
+const bundle = prefix + read(sources[1]).trimEnd() + '\n' + read(sources[2]) + read(sources[3]) + read(sources[4]);
 new Script(bundle, { filename: 'client-source.js' });
 const hash = data => createHash('sha256').update(data).digest('hex');
 const provenance = {
@@ -31,5 +30,5 @@ if (process.argv.includes('--check')) {
 } else {
   writeFileSync(new URL('lib/client-source.js', root), bundle);
   writeFileSync(new URL('lib/client-source.provenance.json', root), records);
-  console.log('Restored current plugin client; only ModuleLoader package id changed');
+  console.log('Restored current plugin client with the Octo Gateway ModuleLoader identity');
 }

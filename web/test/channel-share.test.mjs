@@ -18,7 +18,7 @@ for (const fails of [false, true]) for (const disposed of [false, true]) {
         const clone = {};
         const content = {
             ownerDocument: { createElement(tag) { assert.equal(tag, 'div'); return stage; } },
-            closest(selector) { assert.equal(selector, '[data-octopus-candidate]'); return owner; },
+            closest(selector) { assert.equal(selector, '[data-octo-gateway-candidate]'); return owner; },
             cloneNode(deep) { assert.equal(deep, true); return clone; },
         };
         const code = ts.transpileModule(source.slice(start, end) + ';handleShare', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;

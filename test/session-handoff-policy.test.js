@@ -58,7 +58,7 @@ test('resolveGroupSkillPolicy only uses available matching members and takes the
       ),
     });
 
-    const policy = resolveGroupSkillPolicy(store, `octopus-g${group.id}`, 'handoff-model');
+    const policy = resolveGroupSkillPolicy(store, `octo-g${group.id}`, 'handoff-model');
     assert.equal(policy.handoff_skill_enabled, true);
     assert.equal(policy.fixed_subsession_skill_enabled, true);
     assert.equal(policy.handoff_max_turns, 25);
@@ -84,7 +84,7 @@ test('resolveGroupSkillPolicy returns undefined for non-Octopus or skill-disable
     const group = store.groupCreate({ name: 'disabled-group', items: [{ channel_grant_id: grant.id }] });
 
     assert.equal(resolveGroupSkillPolicy(store, 'openai', 'handoff-model'), undefined);
-    assert.equal(resolveGroupSkillPolicy(store, `octopus-g${group.id}`, 'handoff-model'), undefined);
+    assert.equal(resolveGroupSkillPolicy(store, `octo-g${group.id}`, 'handoff-model'), undefined);
   } finally {
     store.close();
   }

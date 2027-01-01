@@ -107,7 +107,7 @@ test('theme guard disables color transitions but preserves switch movement and p
 });
 
 test('explicit theme overrides host, validates selections and does not change another mounted instance', async () => {
-  const f = await fixture('theme', { 'octopus-theme': 'light' });
+  const f = await fixture('theme', { 'octo-gateway-theme': 'light' });
   const a = f.create(), b = f.create();
   let tree = f.render(a, { scheme: 'dark', locale: 'en' });
   f.render(b, { scheme: 'dark', locale: 'en' });
@@ -119,7 +119,7 @@ test('explicit theme overrides host, validates selections and does not change an
   assert.equal(b.scope.style.colorScheme, 'light');
   tree = f.render(a, { scheme: 'light', locale: 'en' });
   tree.props.value.setTheme('invalid');
-  assert.equal(f.storage.get('octopus-theme'), 'dark');
+  assert.equal(f.storage.get('octo-gateway-theme'), 'dark');
   tree.props.value.setTheme('system');
   assert.equal(f.render(a, { scheme: 'light', locale: 'en' }).props.value.resolvedTheme, 'light');
 });
@@ -142,7 +142,7 @@ test('locale defaults to system, applies host locale/messages and isolates scope
 });
 
 test('saved and explicit locale override host until system is selected, preserving storage fields', async () => {
-  const f = await fixture('locale', { 'octopus-settings': JSON.stringify({ state: { locale: 'en', preserved: 1 }, version: 0 }) });
+  const f = await fixture('locale', { 'octo-gateway-settings': JSON.stringify({ state: { locale: 'en', preserved: 1 }, version: 0 }) });
   const a = f.create(), b = f.create();
   let tree = f.render(a, { scheme: 'dark', locale: 'zh_hant' });
   f.render(b, { scheme: 'light', locale: 'zh_hans' });
@@ -153,21 +153,21 @@ test('saved and explicit locale override host until system is selected, preservi
   assert.equal(tree.props.value.resolvedLocale, 'zh_hans');
   assert.equal(b.scope.lang, 'en');
   tree.props.value.setLocale('zh-CN');
-  assert.equal(JSON.parse(f.storage.get('octopus-settings')).state.locale, 'zh_hans');
+  assert.equal(JSON.parse(f.storage.get('octo-gateway-settings')).state.locale, 'zh_hans');
   tree.props.value.setLocale('system');
   f.render(a, { scheme: 'dark', locale: 'zh_hant' });
   assert.equal(a.scope.lang, 'zh-Hant');
-  assert.equal(JSON.parse(f.storage.get('octopus-settings')).state.preserved, 1);
+  assert.equal(JSON.parse(f.storage.get('octo-gateway-settings')).state.preserved, 1);
 });
 
 test('malformed saved preferences fall back to system without backend requests', async () => {
   for (const kind of ['theme', 'locale']) {
-    const f = await fixture(kind, { 'octopus-theme': 'invalid', 'octopus-settings': '{bad' });
+    const f = await fixture(kind, { 'octo-gateway-theme': 'invalid', 'octo-gateway-settings': '{bad' });
     const tree = f.render(f.create(), { scheme: 'dark', locale: 'en' });
     assert.equal(tree.props.value[kind === 'theme' ? 'theme' : 'locale'], 'system');
     if (kind === 'locale') {
       tree.props.value.setLocale('en');
-      assert.equal(JSON.parse(f.storage.get('octopus-settings')).state.locale, 'en');
+      assert.equal(JSON.parse(f.storage.get('octo-gateway-settings')).state.locale, 'en');
     }
   }
 });

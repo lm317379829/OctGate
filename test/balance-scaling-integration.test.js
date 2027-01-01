@@ -21,7 +21,7 @@ test('token save, quota conversion, usage and export/import work together withou
   const handler=createHttpHandler({store,balanceTokens:tokens});
   async function post(path,body){
     const req=Readable.from([Buffer.from(JSON.stringify(body))]);
-    req.url='/__dsh-octopus/api/v1/channel/'+path;req.method='POST';req.headers={host:'127.0.0.1:2164',origin:'http://127.0.0.1:2164'};req.socket={remoteAddress:'127.0.0.1'};
+    req.url='/__dsh-octo-gateway/api/v1/channel/'+path;req.method='POST';req.headers={host:'127.0.0.1:2164',origin:'http://127.0.0.1:2164'};req.socket={remoteAddress:'127.0.0.1'};
     let payload;const res={setHeader(){},end(text){payload=JSON.parse(text)}};
     await handler(req,res);assert.equal(res.statusCode,200);return payload.data;
   }

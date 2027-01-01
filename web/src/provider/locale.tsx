@@ -25,7 +25,7 @@ const LocaleContext = createContext<{ locale: LocaleSelection; resolvedLocale: L
 export function LocaleProvider({ children, scope, host = defaultHost }: { children: ReactNode; scope?: HTMLElement; host?: HostState }) {
     const [selection, setSelection] = useState<LocaleSelection>(() => {
         try {
-            const stored = JSON.parse(localStorage.getItem('octopus-settings') ?? 'null')?.state?.locale;
+            const stored = JSON.parse(localStorage.getItem('octo-gateway-settings') ?? 'null')?.state?.locale;
             if (stored === 'system' || stored === 'zh_hans' || stored === 'zh_hant' || stored === 'en') return stored;
         } catch {}
         return 'system';
@@ -36,8 +36,8 @@ export function LocaleProvider({ children, scope, host = defaultHost }: { childr
         setSelection(value);
         try {
             let stored;
-            try { stored = JSON.parse(localStorage.getItem('octopus-settings') ?? 'null'); } catch {}
-            localStorage.setItem('octopus-settings', JSON.stringify({
+            try { stored = JSON.parse(localStorage.getItem('octo-gateway-settings') ?? 'null'); } catch {}
+            localStorage.setItem('octo-gateway-settings', JSON.stringify({
                 ...stored, state: { ...stored?.state, locale: value }, version: stored?.version ?? 0,
             }));
         } catch {}

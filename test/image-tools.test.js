@@ -5,7 +5,7 @@ import { PROTOCOL } from '../lib/constants.js';
 
 const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1]);
 const imageRef = { attachmentId: 'source', mediaType: 'image/png', bytes: png.length, width: 1, height: 1 };
-const resultRef = { attachmentId: 'result', mediaType: 'image/png', bytes: png.length, width: 1, height: 1, name: 'octopus-generated-image' };
+const resultRef = { attachmentId: 'result', mediaType: 'image/png', bytes: png.length, width: 1, height: 1, name: 'octo-gateway-generated-image' };
 
 function fixture(messages = [], {
   protocol = PROTOCOL.OpenAIChatCompletion,
@@ -22,7 +22,7 @@ function fixture(messages = [], {
 } = {}) {
   const requests = [];
   const session = {
-    requestContext: () => ({ provider: 'octopus-g7', model }),
+    requestContext: () => ({ provider: 'octo-g7', model }),
     deriveMessages: () => messages,
   };
   const channel = {
@@ -185,7 +185,7 @@ test('image generation reports a clear error when the selected member has no gra
   const { tools } = fixture([], { hasGrant: false, protocolOverride: 'openai-chat-completions' });
   await assert.rejects(
     tools.generation({ prompt: 'A small blue bird' }, { agent: { id: 'session-1' }, signal: new AbortController().signal }),
-    /selected Octopus model has no usable channel grant/i,
+    /selected Octo Gateway model has no usable channel grant/i,
   );
 });
 

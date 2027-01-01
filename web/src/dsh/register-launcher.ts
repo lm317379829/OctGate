@@ -13,7 +13,8 @@ export function registerHostLauncher(
     const component = createHostLauncher(ctx, hostReact, css);
     const label = () => {
         const locale = ctx.get('locale');
-        return locale && mapHostLocale(locale.getSnapshot().active) === 'en' ? 'Octopus Gateway' : '章鱼网关';
+        const mapped = locale ? mapHostLocale(locale.getSnapshot().active) : 'zh_hans';
+        return mapped === 'en' ? 'Octo Gateway' : mapped === 'zh_hant' ? '章魚網關' : '章鱼网关';
     };
     const contributions = new Set<() => void>();
     let alive = true;
@@ -32,7 +33,7 @@ export function registerHostLauncher(
         releaseInjection = slots.inject('sidebar.footer.action', () => {
             if (!alive) return () => {};
             let unregister: () => void;
-            try { unregister = slots.register({ name: 'sidebar.footer.action', id: 'octopus', order: 8, label }, component); }
+            try { unregister = slots.register({ name: 'sidebar.footer.action', id: 'octo-gateway', order: 8, label }, component); }
             catch (error) {
                 try { dispose(); } catch { /* Preserve the registration failure. */ }
                 throw error;

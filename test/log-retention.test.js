@@ -15,7 +15,7 @@ const ids = runtime => runtime.listLogsSnapshot().map(log => log.id);
 
 function request(handler, path, payload, method = 'POST') {
   const req = new EventEmitter();
-  Object.assign(req, { url: '/__dsh-octopus/api/v1/' + path, method, headers: { 'content-type': 'application/json' } });
+  Object.assign(req, { url: '/__dsh-octo-gateway/api/v1/' + path, method, headers: { 'content-type': 'application/json' } });
   return new Promise((resolve, reject) => {
     const res = { setHeader() {}, end(body) { resolve({ status: this.statusCode, body: body ? JSON.parse(body) : null }); } };
     Promise.resolve(handler(req, res)).catch(reject);
@@ -235,7 +235,7 @@ test('SSE sends the configured retention before its initial snapshot', async () 
   for (let i = 0; i < 150; i++) runtime.createRequestLog({ model: 'fixture' });
   const handler = createHttpHandler({ store, runtime });
   const req = new EventEmitter(), res = new EventEmitter(), chunks = [];
-  Object.assign(req, { url: '/__dsh-octopus/api/v1/log/overview/stream', method: 'GET' });
+  Object.assign(req, { url: '/__dsh-octo-gateway/api/v1/log/overview/stream', method: 'GET' });
   Object.assign(res, { writeHead(status) { this.statusCode = status; }, write(chunk) { chunks.push(chunk); }, end() { this.writableEnded = true; } });
   try {
     await handler(req, res);

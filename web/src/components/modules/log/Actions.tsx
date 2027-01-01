@@ -26,7 +26,7 @@ export function LogActions() {
 
     useEffect(() => {
         const field = search.current;
-        const surface = field?.closest<HTMLElement>('[data-octopus-candidate]');
+        const surface = field?.closest<HTMLElement>('[data-octo-gateway-candidate]');
         if (!field || !surface) return;
         const owner = field.ownerDocument;
         const view = owner.defaultView!;

@@ -139,7 +139,7 @@ test('default diagnostic has an instance portal but does not mount model or upst
   assert.equal(portal.props.container.style.inset, '0');
   assert.equal(portal.props.container.style.pointerEvents, 'none');
   assert.equal(f.children[0].className, 'octo-root');
-  assert.ok(findType(tree, 'style').props.children.includes('[data-octopus-candidate-portal]:empty'));
+  assert.ok(findType(tree, 'style').props.children.includes('[data-octo-gateway-candidate-portal]:empty'));
   f.api.unmount(f.container);
 });
 

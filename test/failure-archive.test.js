@@ -241,7 +241,7 @@ test('retention persists, imports atomically and updates the archive through the
     const handler = createHttpHandler({ store, archiveFailure: { setRetentionDays: value => applied.push(value) }, runtime: { setLogRetentionLimit() {} } });
     async function request(path, payload) {
       const req = new EventEmitter();
-      Object.assign(req, { url: '/__dsh-octopus/api/v1/' + path, method: 'POST', headers: {} });
+      Object.assign(req, { url: '/__dsh-octo-gateway/api/v1/' + path, method: 'POST', headers: {} });
       const result = new Promise(resolve => {
         void handler(req, { setHeader() {}, end(body) { resolve({ status: this.statusCode, body: JSON.parse(body) }); } });
       });

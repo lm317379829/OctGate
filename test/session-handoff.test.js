@@ -32,7 +32,7 @@ function makeHarness({
       agentPreset: 'preset-x',
       cwd: '/workspace/project',
     },
-    requestHeader: () => ({ config: { provider: 'octopus-g1', model: 'handoff-model' } }),
+    requestHeader: () => ({ config: { provider: 'octo-g1', model: 'handoff-model' } }),
   };
   const store = {
     groupGet: () => ({ items: [{ available: true, model_name: 'handoff-model', channel_id: 1 }] }),
@@ -67,7 +67,7 @@ function makeHarness({
       },
       selectModel: async (request) => {
         calls.push(['selectModel', request]);
-        return selectModel ? selectModel(request) : { selected: { provider: 'octopus-g1', model: 'handoff-model' } };
+        return selectModel ? selectModel(request) : { selected: { provider: 'octo-g1', model: 'handoff-model' } };
       },
     },
     tokenMeter: { measure: () => ({ totalTokens }) },
@@ -132,7 +132,7 @@ function makeHarness({
       turn,
       step: 0,
       signal: new AbortController().signal,
-      modelSelection: { provider: 'octopus-g1', model: 'handoff-model' },
+      modelSelection: { provider: 'octo-g1', model: 'handoff-model' },
     },
   };
 }
@@ -203,7 +203,7 @@ test('source Agent authors a unique handoff, then fresh same-route Session reads
   });
   const [, routeRequest] = harness.calls.find(([name]) => name === 'selectModel');
   assert.deepEqual(routeRequest, {
-    sessionId: 'fresh-session', provider: 'octopus-g1', model: 'handoff-model',
+    sessionId: 'fresh-session', provider: 'octo-g1', model: 'handoff-model',
   });
   const prompts = harness.calls.filter(([name]) => name === 'prompt').map(([, request]) => request);
   assert.equal(prompts.length, 2);

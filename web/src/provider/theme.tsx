@@ -15,7 +15,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children, scope, host = defaultHost }: { children: ReactNode; scope?: HTMLElement; host?: HostState }) {
     const [theme, setThemeState] = useState<Theme>(() => {
         try {
-            const stored = localStorage.getItem('octopus-theme');
+            const stored = localStorage.getItem('octo-gateway-theme');
             if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
         } catch {}
         return 'system';
@@ -39,7 +39,7 @@ export function ThemeProvider({ children, scope, host = defaultHost }: { childre
     const setTheme = (value: string) => {
         if (value !== 'light' && value !== 'dark' && value !== 'system') return;
         setThemeState(value);
-        try { localStorage.setItem('octopus-theme', value); } catch {}
+        try { localStorage.setItem('octo-gateway-theme', value); } catch {}
     };
 
     return <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>{children}</ThemeContext.Provider>;

@@ -36,7 +36,7 @@ function makeRouteFixture({ handoff = true, fixed = true } = {}) {
   return {
     store,
     session: {
-      requestContext: () => ({ provider: `octopus-g${group.id}`, model: 'handoff-model' }),
+      requestContext: () => ({ provider: `octo-g${group.id}`, model: 'handoff-model' }),
     },
     group,
     close: () => store.close(),
@@ -109,7 +109,7 @@ test('does not inject guidance for disabled, non-Octopus, or mismatched routes',
       session: { requestContext: () => ({ provider: 'openai', model: 'handoff-model' }) },
     }), '');
     assert.equal(enabledContext.entry.text({
-      session: { requestContext: () => ({ provider: `octopus-g${enabled.group.id}`, model: 'other-model' }) },
+      session: { requestContext: () => ({ provider: `octo-g${enabled.group.id}`, model: 'other-model' }) },
     }), '');
   } finally {
     disabled.close();
