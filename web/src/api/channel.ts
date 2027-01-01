@@ -5,17 +5,7 @@ export type { ChannelBalanceCache, ChannelBalanceState } from '../lib/channel-st
 import { apiRequest } from './client';
 import { channelStatsQueryOptions, groupListQueryOptions, modelListQueryOptions } from './queries';
 import { formatStatsMetrics, type StatsMetrics, type StatsMetricsFormatted } from './stats';
-
-// Protocol 是渠道支持的上游线协议位掩码，位值与后端 model.Protocol 一致，不可变更。
-// 一条授权可同时支持多个协议，按位或组合；1 << 0 由后端保留待用。
-export const Protocol = {
-    OpenAIChatCompletion: 1 << 1,
-    OpenAIResponse: 1 << 2,
-    AnthropicMessage: 1 << 3,
-    // OpenAIImage 覆盖 /v1/images/generations 与 /v1/images/edits 两个端点。
-    // 两者共用一位: 它们收发同一族请求体与响应体, 上游要么都提供要么都不提供。
-    OpenAIImage: 1 << 4,
-} as const;
+export { Protocol } from '../lib/protocol';
 
 // Dialect 是上游在标准协议之上的方言，决定出站转换器的厂商特化配置。
 // 地址与路径不属于方言范畴，由前端按服务商预填到渠道字段上。
@@ -61,6 +51,7 @@ export type ChannelGrantCandidate = {
     channel_id: number;
     channel_name: string;
     model_name: string;
+    display_name?: string;
     key_name: string;
     protocols: number; // Protocol 位掩码。
     available: boolean;
@@ -84,7 +75,13 @@ export type ChannelDetail = {
     name: string;
     dialect: Dialect;
     enabled: boolean;
+    max_concurrent_requests?: number;
+    handoff_skill_enabled: boolean;
+    fixed_subsession_skill_enabled: boolean;
+    handoff_max_turns: number;
+    handoff_max_tokens: number;
     base_url: string; // 上游地址，各协议共用。
+    default_protocol: WireProtocol;
     openai_chat_completion_path: string;
     openai_response_path: string;
     anthropic_message_path: string;
@@ -92,6 +89,8 @@ export type ChannelDetail = {
     openai_image_edit_path: string;
     keys: ChannelKey[];
     models: string[];
+    model_display_names?: { name: string; display_name: string }[];
+    model_protocols?: { name: string; protocol_override: WireProtocol | null }[];
     model_metadata: ChannelModelDiscovery[];
     grants: ChannelGrant[];
     proxy: boolean;
@@ -101,6 +100,8 @@ export type ChannelDetail = {
     match_regex: string;
     balance_config?: ChannelBalanceConfig;
 };
+
+export type WireProtocol = 'openai-chat-completions' | 'openai-responses' | 'anthropic-messages' | 'google-gemini';
 
 // ChannelModelStats 是单个渠道模型的累计统计，自带名称。
 export type ChannelModelStats = StatsMetrics & {
@@ -144,8 +145,10 @@ export type ChannelStatsFormatted = {
 // 名称可为空：探测常发生在渠道尚未命名时，后端只要求地址非空。
 // 不带协议：后端一次同时探 OpenAI 与 Anthropic 两侧，协议支持由各侧响应决定。
 type FetchModelRequest = {
-    channel: Omit<ChannelDetail, 'id' | 'keys' | 'models' | 'model_metadata' | 'grants'>;
+    channel: Omit<ChannelDetail, 'id' | 'keys' | 'models' | 'model_metadata' | 'grants'
+        | 'handoff_skill_enabled' | 'fixed_subsession_skill_enabled' | 'handoff_max_turns' | 'handoff_max_tokens'>;
     key: string;
+    protocol?: WireProtocol;
 };
 
 // FetchModel 是探测到的单个上游模型及其支持的协议集合。
@@ -169,14 +172,6 @@ export type GroupAssignChannelModelResult = {
     reason?: string;
 };
 
-export type ChannelModelProbeResult = {
-    model_name: string;
-    key_name: string;
-    ok: boolean;
-    latency_ms: number;
-    message?: string;
-};
-
 export function useAssignChannelModels() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -190,21 +185,6 @@ export function useAssignChannelModels() {
         },
     });
 }
-
-export function useProbeChannelModels() {
-    return useMutation({
-        mutationFn: ({ channelId, modelNames, keyName, streaming = false }: {
-            channelId: number;
-            modelNames: string[];
-            keyName?: string;
-            streaming?: boolean;
-        }) => apiRequest<ChannelModelProbeResult[]>('/api/v1/channel/probe-models', {
-            method: 'POST',
-            body: { channel_id: channelId, model_names: modelNames, key_name: keyName ?? '', streaming },
-        }),
-    });
-}
-
 
 // channelGrantListQueryOptions 供分组页查询可选授权。
 // 与渠道列表分开: 选取成员只需名称与可用性, 拉整份渠道会连带路径, 代理与凭据明文。
@@ -353,9 +333,7 @@ export function refreshSavedChannelBalance(channel: Pick<ChannelDetail, 'id' | '
 }
 
 /**
- * channelDetailQueryOptions 是单个渠道完整配置的查询定义。
- * 抽成函数是为了让"一次取多个渠道"也能复用同一个缓存键：模型监控要按已选渠道批量取模型列表，
- * 键写在两处，早晚会一边改了另一边读不到缓存。
+ * channelDetailQueryOptions 是单个渠道完整配置的共享查询定义。
  */
 export function channelDetailQueryOptions(id: number) {
     return queryOptions({

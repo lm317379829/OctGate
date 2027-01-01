@@ -131,7 +131,8 @@ test('locale defaults to system, applies host locale/messages and isolates scope
   assert.equal(tree.props.value.locale, 'system');
   assert.equal(tree.props.value.resolvedLocale, 'en');
   assert.equal(tree.props.children.props.locale, 'en');
-  assert.ok(tree.props.children.props.messages.scheduledProbe);
+  assert.equal(tree.props.children.props.messages.navbar.home, 'Home');
+  assert.equal(tree.props.children.props.messages.scheduledProbe, undefined);
   f.render(b, { scheme: 'light', locale: 'zh_hans' });
   tree = f.render(a, { scheme: 'dark', locale: 'zh_hant' });
   assert.equal(tree.props.children.props.locale, 'zh-Hant');

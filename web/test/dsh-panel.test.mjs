@@ -5,7 +5,7 @@ import { SourceTextModule, SyntheticModule, createContext } from 'node:vm';
 import ts from 'typescript';
 
 async function fixture({ bindFails = false, disposeFails = false } = {}) {
-    const slots = [], tasks = [], events = []; let cursor = 0, effect;
+    const slots = [], tasks = [], events = [], selectedPanels = []; let cursor = 0, effect;
     const makeNode = () => ({ style: {}, remove() { events.push(['remove', this]); } });
     const host = { ownerDocument: { createElement: makeNode }, attachShadow() { return this.shadowRoot = { children: [], append(...nodes) { this.children.push(...nodes); } }; } };
     const hostReact = {
@@ -13,14 +13,16 @@ async function fixture({ bindFails = false, disposeFails = false } = {}) {
         useLayoutEffect(fn) { effect = fn; },
         createElement(type, props) { props.ref.current = host; return { type, props }; },
     };
-    const imports = { mount(node, state, options) { events.push(['mount', node, options]); return () => { events.push(['dispose']); if (disposeFails) throw Error('dispose failed'); }; }, bindHostState(node, ctx) { events.push(['bind', node, ctx]); if (bindFails) throw Error('bind failed'); }, setVisible(node, visible) { events.push(['visible', visible]); } };
+    const layout = { selectPanel(panelId) { selectedPanels.push(panelId); } };
+    const ctx = { get(name) { return name === 'layout' ? layout : undefined; } };
+    const imports = { mount(node, state, options, onClose) { events.push(['mount', node, options, onClose]); return () => { events.push(['dispose']); if (disposeFails) throw Error('dispose failed'); }; }, bindHostState(node, passed) { events.push(['bind', node, passed]); if (bindFails) throw Error('bind failed'); }, setVisible(node, visible) { events.push(['visible', visible]); } };
     const context = createContext({ queueMicrotask: fn => tasks.push(fn) });
     const code = ts.transpileModule(readFileSync(new URL('../src/dsh/panel.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
     const module = new SourceTextModule(code, { context });
     await module.link(name => { assert.equal(name, '../client'); return new SyntheticModule(Object.keys(imports), function () { for (const [key, value] of Object.entries(imports)) this.setExport(key, value); }, { context }); });
     await module.evaluate();
-    const ctx = {}, Panel = module.namespace.createHostPanel(ctx, hostReact, 'candidate css');
-    return { host, events, render() { cursor = 0; return Panel(); }, setup() { return effect(); }, flush() { for (const fn of tasks.splice(0)) fn(); } };
+    const Panel = module.namespace.createHostPanel(ctx, hostReact, 'candidate css');
+    return { host, events, selectedPanels, render() { cursor = 0; return Panel(); }, setup() { return effect(); }, flush() { for (const fn of tasks.splice(0)) fn(); } };
 }
 
 test('panel uses host hooks and an owned shadow root; replay retains candidate and final release removes it', async () => {
@@ -34,6 +36,14 @@ test('panel uses host hooks and an owned shadow root; replay retains candidate a
     finalCleanup(); f.flush();
     assert.equal(f.events.filter(row => row[0] === 'dispose').length, 1);
     assert.equal(f.events.filter(row => row[0] === 'remove').length, 2);
+});
+
+test('panel close callback returns to DSH conversation without changing the session', async () => {
+    const f = await fixture(); f.render(); f.setup();
+    const onClose = f.events[0][3];
+    assert.equal(typeof onClose, 'function');
+    onClose();
+    assert.deepEqual(f.selectedPanels, [null]);
 });
 
 test('binding setup failure releases candidate after commit and removes owned nodes', async () => {

@@ -121,7 +121,7 @@ test('notifications during effect replay retain latest host and callbacks after 
     const f = await fixture(); click(f.render()); f.render(); const publisher = f.capturePublisher();
     f.replay(() => publisher({ scheme: 'light', locale: 'zh_hant' })); f.flush();
     assert.equal(f.roots[0].trees.at(-1).props.host.locale, 'zh_hant');
-    assert.equal(f.render({ wide: true }).props.title, 'Octopus 网关');
+    assert.equal(f.render({ wide: true }).props.title, '章鱼网关');
     f.cleanup(); f.flush(); const trees = f.roots[0].trees.length;
     publisher({ scheme: 'dark', locale: 'en' }); assert.equal(f.roots[0].trees.length, trees);
 });

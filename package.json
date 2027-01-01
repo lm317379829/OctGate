@@ -1,6 +1,6 @@
 {
   "name": "dsh-octopus-gateway",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -8,9 +8,9 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AzlmZ-del/Octopus.git"
+    "url": "git+https://github.com/lm317379829/OctGate.git"
   },
-  "homepage": "https://github.com/AzlmZ-del/Octopus#readme",
+  "homepage": "https://github.com/lm317379829/OctGate#readme",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-web-client.mjs",
@@ -19,7 +19,7 @@
     "release:check": "node scripts/build-web-client.mjs --check && node scripts/verify-build.mjs && node scripts/verify-release-materials.mjs --strict",
     "test": "node --test test/*.test.js"
   },
-  "description": "Streamlined Octopus LLM aggregation & failover gateway integrated natively into DSH.",
+  "description": "Local multi-channel LLM aggregation and request-based failover gateway for DeepSeek Harness.",
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",

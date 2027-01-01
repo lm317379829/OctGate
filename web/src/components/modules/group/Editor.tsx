@@ -13,9 +13,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { getModelIcon } from '@/lib/model-icons';
-import type { GroupMode, GroupRelayConfig } from '@/api/group';
+import type { GroupMode, GroupRelayConfig, GroupModelConfig } from '@/api/group';
+import { buildGroupModelConfigs, createGroupModelDrafts, parseRetryStatusDraft, updateGroupModelDraft } from './editor-drafts';
 import type { SelectedMember } from './ItemList';
 import { MemberList } from './ItemList';
+import { ModelCapabilityPreview } from './ModelCapabilityPreview';
 import { matchesGroupName, memberKey, normalizeKey } from './utils';
 
 export type GroupEditorValues = {
@@ -23,6 +25,7 @@ export type GroupEditorValues = {
     mode: GroupMode;
     relay_config: GroupRelayConfig;
     members: SelectedMember[];
+    model_configs: GroupModelConfig[];
 };
 
 // defaultRelayConfig 提供创建分组时的前端初始配置。
@@ -35,6 +38,7 @@ const defaultRelayConfig: GroupRelayConfig = {
     member_cooldown_seconds: 60,
     member_affinity_seconds: 0,
     reasoning_filter: false,
+    custom_retry_statuses: [],
 };
 
 // PROTOCOL_TAGS 是凭据行上的协议标识。
@@ -315,6 +319,7 @@ export function GroupEditor({
         mode?: GroupMode;
         relay_config?: Partial<GroupRelayConfig>;
         members?: SelectedMember[];
+        model_configs?: GroupModelConfig[];
     };
     submitText: string;
     submittingText: string;
@@ -327,7 +332,8 @@ export function GroupEditor({
     const grantMembers = useMemo<SelectedMember[]>(() => grantCandidates.map((grant) => ({
         id: String(grant.id),
         channel_grant_id: grant.id,
-        name: grant.model_name,
+        name: grant.display_name || grant.model_name,
+        model_name: grant.model_name,
         enabled: grant.available,
         channel_id: grant.channel_id,
         channel_name: grant.channel_name,
@@ -342,13 +348,16 @@ export function GroupEditor({
         ...initial?.relay_config,
     }));
     const [selectedMembers, setSelectedMembers] = useState<SelectedMember[]>(initial?.members ?? []);
+    const [modelDrafts, setModelDrafts] = useState(() => createGroupModelDrafts(initial?.model_configs ?? []));
+    const [retryStatusDraft, setRetryStatusDraft] = useState(() => (initial?.relay_config?.custom_retry_statuses ?? defaultRelayConfig.custom_retry_statuses).join(', '));
+    const [draftError, setDraftError] = useState('');
     const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
 
     const groupKey = normalizeKey(groupName);
 
     const matchedModelChannels = useMemo(() => {
         if (!groupKey) return [];
-        return grantMembers.filter((mc) => matchesGroupName(mc.name, groupKey));
+        return grantMembers.filter((mc) => matchesGroupName(mc.model_name || mc.name, groupKey));
     }, [groupKey, grantMembers]);
 
     const handleAddMember = useCallback((channel: SelectedMember) => {
@@ -390,16 +399,28 @@ export function GroupEditor({
     }, []);
 
     const isValid = groupKey.length > 0 && selectedMembers.length > 0;
+    const configuredModelNames = [...new Set(selectedMembers.map((member) => member.model_name || member.name))];
+    const updateModelDraft = (modelName: string, field: 'display_name' | 'capability_overrides' | 'parameters', value: string) => {
+        setDraftError('');
+        setModelDrafts((previous) => updateGroupModelDraft(previous, modelName, field, value));
+    };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!isValid) return;
-        onSubmit({
-            name: groupName,
-            mode,
-            relay_config: relayConfig,
-            members: selectedMembers,
-        });
+        try {
+            const customRetryStatuses = parseRetryStatusDraft(retryStatusDraft);
+            onSubmit({
+                name: groupName,
+                mode,
+                relay_config: { ...relayConfig, custom_retry_statuses: customRetryStatuses },
+                members: selectedMembers,
+                model_configs: buildGroupModelConfigs(modelDrafts, configuredModelNames),
+            });
+            setDraftError('');
+        } catch (error) {
+            setDraftError(error instanceof Error ? error.message : t('form.invalidConfig'));
+        }
     };
 
 
@@ -438,8 +459,9 @@ export function GroupEditor({
                     </div>
 
                     <Tabs defaultValue="members" className="flex flex-1 min-h-0">
-                        <TabsList className="grid w-full shrink-0 grid-cols-2">
+                        <TabsList className="grid w-full shrink-0 grid-cols-3">
                             <TabsTrigger value="members">{t('form.members')}</TabsTrigger>
+                            <TabsTrigger value="models">{t('form.models')}</TabsTrigger>
                             <TabsTrigger value="relay">{t('form.relay')}</TabsTrigger>
                         </TabsList>
 
@@ -459,6 +481,33 @@ export function GroupEditor({
                                     removingIds={removingIds}
                                     onClear={handleClearMembers}
                                 />
+                            </div>
+                        </TabsContent>
+
+                        <TabsContent value="models" className="min-h-0 overflow-y-auto px-1">
+                            <div className="space-y-3">
+                                {configuredModelNames.length === 0 ? <p className="text-sm text-muted-foreground">{t('form.noModels')}</p> : configuredModelNames.map((modelName) => {
+                                    const draft = Object.hasOwn(modelDrafts, modelName) ? modelDrafts[modelName] : undefined;
+                                    const grantIds = selectedMembers.filter((member) => (member.model_name || member.name) === modelName).map((member) => member.channel_grant_id);
+                                    return <div key={modelName} className="space-y-2 rounded-xl border border-border/60 p-3">
+                                        <div className="text-sm font-medium" title={modelName}>{modelName}</div>
+                                        <Field>
+                                            <FieldLabel>{t('form.modelDisplayName')}</FieldLabel>
+                                            <Input aria-label={t('form.modelDisplayName')} value={draft?.display_name ?? ''} onChange={(event) => updateModelDraft(modelName, 'display_name', event.target.value)} maxLength={160} className="rounded-xl" />
+                                        </Field>
+                                        <Field>
+                                            <FieldLabel>{t('form.capabilityOverrides')}</FieldLabel>
+                                            <Input aria-label={t('form.capabilityOverrides')} value={draft?.capability_overrides ?? '{}'} onChange={(event) => updateModelDraft(modelName, 'capability_overrides', event.target.value)} className="rounded-xl font-mono text-xs" />
+                                            <p className="text-xs text-muted-foreground">{t('form.capabilityExample')}</p>
+                                        </Field>
+                                        <Field>
+                                            <FieldLabel>{t('form.parameterDefaults')}</FieldLabel>
+                                            <Input aria-label={t('form.parameterDefaults')} value={draft?.parameters ?? '{}'} onChange={(event) => updateModelDraft(modelName, 'parameters', event.target.value)} className="rounded-xl font-mono text-xs" />
+                                            <p className="text-xs text-muted-foreground">{t('form.parameterFields')}</p>
+                                        </Field>
+                                        <ModelCapabilityPreview modelName={modelName} grantIds={grantIds} draft={draft?.capability_overrides ?? '{}'} />
+                                    </div>;
+                                })}
                             </div>
                         </TabsContent>
 
@@ -607,6 +656,10 @@ export function GroupEditor({
                                         <FieldHelp text={t('form.reasoningFilterHint')} />
                                     </label>
                                 </Field>
+                                <Field className="md:col-span-2">
+                                    <FieldLabel htmlFor="group-custom-retry-statuses">{t('form.customRetryStatuses')}<FieldHelp text={t('form.customRetryStatusesHint')} /></FieldLabel>
+                                    <Input id="group-custom-retry-statuses" value={retryStatusDraft} placeholder="408, 429, 500, 502-504" onChange={(event) => { setRetryStatusDraft(event.target.value); setDraftError(''); }} className="rounded-xl font-mono" />
+                                </Field>
                             </div>
                         </TabsContent>
                     </Tabs>
@@ -614,6 +667,7 @@ export function GroupEditor({
             </div>
 
             <div className="pt-4 mt-auto shrink-0">
+                {draftError && <p role="alert" className="mb-2 text-sm text-destructive">{t('form.invalidConfig')}: {draftError}</p>}
                 <div className="flex gap-2">
                     {onCancel && (
                         <Button type="button" variant="secondary" className="flex-1 rounded-xl h-11" onClick={onCancel}>

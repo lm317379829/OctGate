@@ -15,7 +15,7 @@ async function fixture(saved) {
       useState: init => [slot ??= init(), () => {}] },
     zustand: { createStore, useStore: (store, selector) => selector(store.getState()) },
     'zustand/middleware': { persist: (initializer, options) => persist(initializer, { ...options, storage: createJSONStorage(() => ({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) })) }) },
-    'lucide-react': Object.fromEntries(['Home', 'Radio', 'FolderTree', 'Settings', 'Logs', 'Activity'].map(name => [name, name])),
+    'lucide-react': Object.fromEntries(['Home', 'Radio', 'FolderTree', 'Settings', 'Logs'].map(name => [name, name])),
   };
   const code = ts.transpileModule(readFileSync(new URL('../src/stores/app.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
   const context = createContext({});
@@ -41,7 +41,7 @@ test('navigation stores isolate mounted instances while new instances read the s
 });
 
 test('persisted navigation validates pages, restores model under settings, and cannot replace actions', async () => {
-  for (const [saved, expected] of [['model', 'setting'], ['log', 'log'], ['invalid', 'home'], [null, 'home']]) {
+  for (const [saved, expected] of [['model', 'setting'], ['probe', 'home'], ['log', 'log'], ['invalid', 'home'], [null, 'home']]) {
     const f = await fixture(saved), store = f.create();
     assert.equal(store.getState().currentPage, expected);
     assert.equal(typeof store.getState().setCurrentPage, 'function');

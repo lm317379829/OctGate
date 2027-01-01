@@ -8,7 +8,7 @@ import { SourceLink } from '@/components/source-link';
 import { NAV_ITEMS, useAppStore } from '@/stores/app';
 import { preloadPage } from '@/lib/page-preload';
 import { cn } from '@/lib/utils';
-import { Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import { useLocale } from 'use-intl';
 import { useTheme } from '@/provider/theme';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -47,7 +47,7 @@ function NavigationTooltip({ children, label }: { children: ReactNode; label: st
 }
 
 // AppShell 作为普通用户界面的稳定布局层，统一渲染导航、顶栏和页面内容。
-export function AppShell({ children, actions, notice, embedded = false, version }: { children: ReactNode; actions?: ReactNode; notice?: ReactNode; embedded?: boolean; version?: string }) {
+export function AppShell({ children, actions, notice, embedded = false, version, onClose }: { children: ReactNode; actions?: ReactNode; notice?: ReactNode; embedded?: boolean; version?: string; onClose?: () => void }) {
     const currentPage = useAppStore((state) => state.currentPage);
     const direction = useAppStore((state) => state.direction);
     const setCurrentPage = useAppStore((state) => state.setCurrentPage);
@@ -65,7 +65,7 @@ export function AppShell({ children, actions, notice, embedded = false, version 
 
     return (
         <div className={cn('mx-auto flex max-w-6xl animate-in flex-col overflow-hidden px-3 fade-in duration-300 md:grid md:grid-cols-[auto_1fr] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-6 md:px-6', embedded ? 'relative h-full min-h-0' : 'h-dvh')}>
-            <div className="octo-nav-column relative z-50 md:row-span-2 md:min-h-0">
+            <div className="octo-nav-column z-50 md:row-span-2 md:min-h-0">
                 <div className="octo-theme-dock hidden items-center justify-center self-center md:flex">
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -159,6 +159,10 @@ export function AppShell({ children, actions, notice, embedded = false, version 
 
             <header className="octo-page-header relative my-3 flex flex-none items-center gap-x-2 px-2 md:my-6">
                 {notice && <div className="pointer-events-none absolute inset-x-0 top-0 z-60">{notice}</div>}
+                {onClose && <button type="button" aria-label={t('returnToConversation')} title={t('returnToConversation')} onClick={onClose} className="mr-1 flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <ArrowLeft aria-hidden="true" className="size-5" />
+                    <span className="sr-only">{t('returnToConversation')}</span>
+                </button>}
                 <Logo size={48} />
                 <div className="min-w-0 flex-1 overflow-hidden">
                     <AnimatePresence mode="wait" custom={direction}>

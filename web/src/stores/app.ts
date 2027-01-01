@@ -2,15 +2,14 @@ import { createContext, createElement, useCallback, useContext, useState, type R
 import { createStore, useStore } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { LucideIcon } from 'lucide-react';
-import { Home, Radio, FolderTree, Settings, Logs, Activity } from 'lucide-react';
+import { Home, Radio, FolderTree, Settings, Logs } from 'lucide-react';
 
-export type Page = 'home' | 'channel' | 'group' | 'model' | 'probe' | 'log' | 'setting';
+export type Page = 'home' | 'channel' | 'group' | 'model' | 'log' | 'setting';
 type NavItem = { id: Page; label: string; icon: LucideIcon };
 export const NAV_ITEMS: NavItem[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'channel', label: 'Channel', icon: Radio },
     { id: 'group', label: 'Group', icon: FolderTree },
-    { id: 'probe', label: 'ModelMonitor', icon: Activity },
     { id: 'log', label: 'Log', icon: Logs },
     { id: 'setting', label: 'Setting', icon: Settings },
 ];

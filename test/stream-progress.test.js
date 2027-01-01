@@ -67,6 +67,20 @@ test('a stalled stream reports idle timeout after real output', t => {
   t.mock.timers.tick(1); assert.match(controller.signal.reason.message, /idle timeout/);
 });
 
+test('deferred first-output timer starts after capacity wait while total timer keeps running', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const controller = new AbortController();
+  const clock = createStreamWatchdog(controller, { firstTimeoutMs: 30, idleTimeoutMs: 40, totalTimeoutMs: 100, deferFirstOutput: true });
+  t.after(() => clock.dispose());
+  t.mock.timers.tick(60);
+  assert.equal(controller.signal.aborted, false);
+  clock.startFirstOutput();
+  t.mock.timers.tick(29);
+  assert.equal(controller.signal.aborted, false);
+  t.mock.timers.tick(1);
+  assert.equal(controller.signal.reason.timeoutSource, 'first_output_timeout');
+});
+
 test('disposing all deadlines prevents stale cancellation', t => {
   const { controller, clock } = watchdog(t);
   clock.progress(); clock.dispose();

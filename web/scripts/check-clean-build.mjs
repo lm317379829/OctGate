@@ -38,7 +38,8 @@ cpSync(web, join(work, 'web'), { recursive: true, filter: path => {
 for (const [name, hash] of hashes(join(work, 'web'))) copied.push(['web/' + name, hash]);
 for (const name of [
     'package.json', 'lib/index.js', 'lib/model-config-ui.js', 'lib/store.js', 'lib/model-capabilities.js', 'lib/constants.js',
-    'lib/prices.js', 'lib/balance-config.js', 'lib/catalog-provenance.js', 'licenses/npm/MANIFEST.json',
+    'lib/prices.js', 'lib/balance-config.js', 'lib/catalog-provenance.js', 'lib/retry-statuses.js', 'lib/channel-limiter.js',
+    'lib/group-model-config.js', 'licenses/npm/MANIFEST.json',
     ...['tooltip', 'popover', 'select'].map(name => 'reference/upstream-v0.13.13/web/src/components/ui/' + name + '.tsx'),
 ]) {
     mkdirSync(dirname(join(work, name)), { recursive: true });

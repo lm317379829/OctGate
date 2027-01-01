@@ -27,17 +27,23 @@ test('failover ignores an unavailable pinned member', () => {
   assert.equal(createRuntimeManager().pickGroupItem(g).id, 2);
 });
 
-test('failover clears an unavailable current member even during affinity', () => {
+test('failover clears an unavailable current member even during affinity', (t) => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
   const runtime = createRuntimeManager();
   const g = group();
   assert.equal(runtime.pickGroupItem(g).id, 1);
   runtime.recordRouteFailure(g, 1, 1);
   assert.equal(runtime.pickGroupItem(g).id, 2);
   runtime.recordRouteSuccess(g, 2);
-  assert.ok(runtime.routeStateOf(g).affinity_until > Date.now());
+  assert.ok(runtime.routeStateOf(g).affinity_until > now);
   g.items[1].available = false;
-  runtime.recordRouteProbe(g, 1, { ok: true, probed_at: Date.now() });
-  assert.equal(runtime.pickGroupItem(g).id, 1);
+  now += 61_000;
+  const retry = runtime.pickGroupItem(g);
+  assert.equal(retry.id, 1);
+  assert.equal(runtime.routeStateOf(g).probe_item_id, 1);
+  runtime.recordRouteFailure(g, 1, 1);
+  assert.equal(runtime.routeStateOf(g).probe_item_id, 0);
 });
 
 test('failover returns null when every member becomes unavailable', () => {
@@ -57,12 +63,16 @@ test('manual mode keeps the explicitly selected member without falling back', ()
   assert.equal(createRuntimeManager().pickGroupItem(g).id, 1);
 });
 
-test('an unavailable higher-scored member cannot displace an available route', () => {
+test('real request failures affect routing without active probe results', () => {
   const runtime = createRuntimeManager();
   const g = group();
-  runtime.recordRouteProbe(g, 1, { ok: true, probed_at: Date.now() });
+  assert.equal(runtime.recordRouteProbe, undefined);
+  assert.equal(runtime.routeStateOf(g).probes, undefined);
+  assert.equal(runtime.pickGroupItem(g).id, 1);
+  runtime.recordRouteFailure(g, 1, 1);
   g.items[0].available = false;
   assert.equal(runtime.pickGroupItem(g).id, 2);
+  assert.equal(runtime.routeStateOf(g).probes, undefined);
 });
 
 test('adapter sends the automatic request only to the enabled failover member', async t => {

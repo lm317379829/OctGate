@@ -6,7 +6,7 @@ import { grantKey, probeTargetKeys, toChannelConfig, type ChannelFormState } fro
 
 // useModelProbe 按凭据探测上游模型列表, 供模型页与凭据页共用。
 // 两侧并发探测与协议位判定都在后端完成, 此处只负责转圈状态, 结果并入表单和结果提示。
-export function useModelProbe() {
+export function useModelProbe(channelId?: number) {
     const t = useTranslations('channel.form');
     const fetchModel = useFetchModel();
     const [pendingKey, setPendingKey] = useState<string | null>(null); // 正在探测的凭据名称, 只转动该行的图标。
@@ -18,6 +18,7 @@ export function useModelProbe() {
         state: ChannelFormState,
         setState: (next: ChannelFormState) => void,
         keyName: string,
+        protocol: ChannelFormState['default_protocol'],
     ): Promise<ChannelFormState> => {
         // 模型页的刷新按钮不按凭据禁用, 选中的凭据可能还没填 Key, 在此挡掉空请求。
         const channelKey = state.keys.find((k) => k.name === keyName);
@@ -26,8 +27,9 @@ export function useModelProbe() {
         // 探测用的地址, 路径, 代理和过滤表达式必须和保存后生效的完全一致, 否则这里探到的模型
         // 与实际转发时能用的模型会不一样; 故与提交共用同一份配置, 探测用不上的字段由后端忽略。
         const fetched = await fetchModel.mutateAsync({
-            channel: toChannelConfig(state),
+            channel: { ...toChannelConfig(state), ...(channelId === undefined ? {} : { id: channelId }) },
             key: channelKey.key.trim(),
+            protocol,
         });
         if (fetched.length === 0) {
             toast.warning(t('modelRefreshEmpty'));
@@ -58,6 +60,7 @@ export function useModelProbe() {
         state: ChannelFormState,
         setState: (next: ChannelFormState) => void,
         keyName: string,
+        protocol: ChannelFormState['default_protocol'] = state.default_protocol,
     ) => {
         const targets = probeTargetKeys(state.keys, keyName);
         if (targets.length === 0) return;
@@ -66,7 +69,7 @@ export function useModelProbe() {
         try {
             for (const name of targets) {
                 setPendingKey(name);
-                current = await probeOne(current, setState, name); // probeOne 返回最新 state 供下轮回写
+                current = await probeOne(current, setState, name, protocol); // probeOne 返回最新 state 供下轮回写
             }
         } catch (error) {
             toast.error(t('modelRefreshFailed'), { description: String(error) });

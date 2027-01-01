@@ -50,17 +50,34 @@ async function fixture(parent = false) {
     '@/components/ui/morphing-dialog': { useMorphingDialog: () => ({ setIsOpen() {} }) },
     '@/components/ui/button': { Button: 'button' }, '@/components/ui/input': { Input: 'input' },
     '@/components/ui/label': { Label: 'label' }, '@/components/ui/switch': { Switch: 'switch' },
+    '@/components/ui/select': { Select: 'select', SelectContent: 'content', SelectItem: 'item', SelectTrigger: 'trigger', SelectValue: 'value' },
     './FormGrants': { FormGrants: 'FormGrants' }, './FormKeys': { FormKeys: 'FormKeys' },
-    './FormXingchiLogin': { FormXingchiLogin: 'FormXingchiLogin' },
     '@/components/common/IconButton': { IconButton: 'IconButton' },
   };
+  const protocolModule = new SourceTextModule(compile('../src/lib/protocol.ts'), { context });
+  await protocolModule.link(() => { throw Error('Protocol helper must only import types'); }); await protocolModule.evaluate();
   const stateModule = new SourceTextModule(compile('../src/components/modules/channel/state.ts'), { context });
-  await stateModule.link(() => { throw Error('unexpected state import'); }); await stateModule.evaluate();
+  await stateModule.link(specifier => {
+    if (specifier === '@/lib/protocol') return protocolModule;
+    throw Error(`unexpected state import: ${specifier}`);
+  }); await stateModule.evaluate();
+  const capabilityInputModule = new SourceTextModule(compile('../src/components/modules/channel/capability-input.ts'), { context });
+  await capabilityInputModule.link(() => { throw Error('Capability input helper must not import modules'); }); await capabilityInputModule.evaluate();
+  const handoffTokenInputModule = new SourceTextModule(compile('../src/components/modules/channel/handoff-token-input.ts'), { context });
+  await handoffTokenInputModule.link(specifier => {
+    if (specifier === './capability-input') return capabilityInputModule;
+    throw Error(`unexpected handoff token input import: ${specifier}`);
+  }); await handoffTokenInputModule.evaluate();
+  const concurrencyLimitInputModule = new SourceTextModule(compile('../src/components/modules/channel/concurrency-limit-input.ts'), { context });
+  await concurrencyLimitInputModule.link(() => { throw Error('Concurrency limit input helper must not import modules'); });
+  await concurrencyLimitInputModule.evaluate();
   const detail = { ...stateModule.namespace.toChannelDetail(stateModule.namespace.emptyFormState, 7), name: 'Channel', base_url: 'https://relay.example', keys, balance_config: config };
   const childModule = new SourceTextModule(compile('../src/components/modules/channel/FormBalance.tsx'), { context });
   async function linker(specifier) {
     if (specifier === './state') return stateModule;
     if (specifier === './FormBalance') return childModule;
+    if (specifier === './handoff-token-input') return handoffTokenInputModule;
+    if (specifier === './concurrency-limit-input') return concurrencyLimitInputModule;
     const values = imports[specifier]; assert.ok(values, specifier);
     return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context });
   }
@@ -190,5 +207,59 @@ test('parent serial save uses latest state and a late balance response never ove
   tree = f.render(); assert.equal(find(tree, node => node.type === 'input' && String(node.props.id).endsWith('-name')).props.value, 'After');
   assert.equal(child().props.config.divisor, 2);
   assert.equal(f.calls[0][1].name, 'Before'); assert.equal(f.calls[0][1].balance_config.divisor, 2);
+  f.cleanup();
+});
+
+test('channel concurrency limit lets a user replace the default zero without resetting the draft', async () => {
+  const f = await fixture(true);
+  const input = () => find(f.render(), node => node.type === 'input' && String(node.props.id).endsWith('-max-concurrent'));
+  assert.equal(input().props.type, 'text');
+  assert.equal(input().props.value, '0');
+  input().props.onChange({ target: { value: '' } });
+  assert.equal(input().props.value, '');
+  input().props.onChange({ target: { value: '7' } });
+  assert.equal(input().props.value, '7');
+  f.cleanup();
+});
+
+test('invalid channel concurrency draft remains visible and blocks submit', async () => {
+  const f = await fixture(true);
+  const tree = f.render();
+  const input = find(tree, node => node.type === 'input' && String(node.props.id).endsWith('-max-concurrent'));
+  input.props.onChange({ target: { value: '-1' } });
+  const updated = f.render();
+  const currentInput = find(updated, node => node.type === 'input' && String(node.props.id).endsWith('-max-concurrent'));
+  const submit = find(updated, node => node.type === 'button' && node.props.type === 'submit');
+  assert.equal(currentInput.props.value, '-1');
+  assert.equal(currentInput.props['aria-invalid'], true);
+  assert.equal(submit.props.disabled, true);
+  f.cleanup();
+});
+
+test('channel concurrency limit canonicalizes valid and blank drafts on blur and saves numbers', async () => {
+  const f = await fixture(true);
+  const input = () => find(f.render(), node => node.type === 'input' && String(node.props.id).endsWith('-max-concurrent'));
+  const submit = () => find(f.render(), node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+
+  input().props.onChange({ target: { value: '0007' } });
+  assert.equal(input().props.value, '0007');
+  input().props.onBlur();
+  assert.equal(input().props.value, '7');
+  submit();
+  await settle();
+
+  input().props.onChange({ target: { value: '' } });
+  assert.equal(input().props.value, '');
+  input().props.onBlur();
+  assert.equal(input().props.value, '0');
+  submit();
+  await settle();
+
+  const saves = f.calls.filter(([kind]) => kind === 'create' || kind === 'update');
+  assert.equal(saves.length, 2);
+  assert.equal(saves[0][1].max_concurrent_requests, 7);
+  assert.equal(typeof saves[0][1].max_concurrent_requests, 'number');
+  assert.equal(saves[1][1].max_concurrent_requests, 0);
+  assert.equal(typeof saves[1][1].max_concurrent_requests, 'number');
   f.cleanup();
 });

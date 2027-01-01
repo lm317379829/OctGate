@@ -15,10 +15,14 @@ interface SlotsService {
     inject(key: 'main' | 'sidebar.footer.action', callback: () => () => void): () => void;
     register(options: { name: 'main'; key: 'octopus' } | { name: 'sidebar.footer.action'; id: 'octopus'; order: number; label: () => string }, component: ComponentType<any>): () => void;
 }
+interface LayoutService {
+    selectPanel(panelId: null): void;
+}
 export interface HostStateContext {
     get(name: 'theme'): ThemeService | undefined;
     get(name: 'locale'): LocaleService | undefined;
     get(name: 'slots'): SlotsService | undefined;
+    get(name: 'layout'): LayoutService | undefined;
     on(name: 'theme/change', listener: (snapshot: ThemeSnapshot) => void): () => void;
 }
 

@@ -6,11 +6,11 @@ export function SourceLink() {
     const t = useTranslations('setting');
     return <a
         className="octo-source-link"
-        href="https://github.com/AzlmZ-del/Octopus"
+        href="https://github.com/lm317379829/OctGate"
         target="_blank"
         rel="noopener noreferrer"
-        title="AzlmZ-del/Octopus · GitHub"
-        aria-label={`${t('sourceCode')} · AzlmZ-del/Octopus · GitHub`}
+        title="lm317379829/OctGate · GitHub"
+        aria-label={`${t('sourceCode')} · lm317379829/OctGate · GitHub`}
     >
         <img className="octo-source-icon" src={sourceIcon} alt="" />
     </a>;

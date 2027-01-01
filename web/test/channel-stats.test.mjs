@@ -16,6 +16,8 @@ async function fixture() {
   const context = createContext({});
   const helper = new SourceTextModule(compile('../src/lib/channel-stats.ts'), { context });
   await helper.link(() => { throw Error('Helper must only import types'); }); await helper.evaluate();
+  const protocol = new SourceTextModule(compile('../src/lib/protocol.ts'), { context });
+  await protocol.link(() => { throw Error('Protocol helper must only import types'); }); await protocol.evaluate();
   let current, rows = [row()], invalidate = async () => {}, response;
   let readDaily = async client => client.getQueryData(['channels', 'stats']);
   const calls = [], queries = [], clients = [];
@@ -34,6 +36,7 @@ async function fixture() {
   const module = new SourceTextModule(compile('../src/api/channel.ts'), { context });
   await module.link(specifier => {
     if (specifier === '../lib/channel-stats') return helper;
+    if (specifier === '../lib/protocol') return protocol;
     const values = imports[specifier]; assert.ok(values, specifier);
     return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context });
   }); await module.evaluate();

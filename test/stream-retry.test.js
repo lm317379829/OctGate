@@ -667,6 +667,27 @@ for (const status of [400, 401, 403, 413, 422]) {
   });
 }
 
+test('configured HTTP status retries and records custom_status_retry', async t => {
+  const { run } = fixture(t, { mode: 'failover', memberCount: 2, relayConfig: { custom_retry_statuses: [408, 429, 500] } });
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => ++requests === 1
+    ? new Response('temporary', { status: 429 })
+    : response([protocols[1].content]));
+  const { chunks, log } = await run();
+  assert.equal(requests, 2);
+  assert.equal(log.status, 'success');
+  assert.equal(log.retry_errors[0].retry_decision, 'custom_status_retry');
+  assert.equal(chunks.at(-1).reason.kind, 'stop');
+});
+
+test('custom retry statuses do not override 401 or 403', async t => {
+  const { run } = fixture(t, { mode: 'failover', memberCount: 2, relayConfig: { custom_retry_statuses: [500] } });
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => { requests++; return new Response('denied', { status: 401 }); });
+  await run();
+  assert.equal(requests, 1);
+});
+
 for (const error of [
   { message: 'invalid key', type: 'authentication_error' },
   { message: 'invalid input', type: 'invalid_request_error' },
@@ -927,4 +948,3 @@ test('unknown model is archived even before an upstream call', async t => {
   assert.equal(archived.length, 1);
   assert.equal(archived[0].error_code, 'UNKNOWN_MODEL');
 });
-

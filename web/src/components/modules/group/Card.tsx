@@ -2,10 +2,9 @@ import { memo, useState, useMemo, useCallback, useEffect, useLayoutEffect, useRe
 import { createPortal } from 'react-dom';
 import { usePortalContainer } from '@/provider/portal';
 import { observeGroupPanel, type GroupPanelRect } from '@/lib/group-panel';
-import { Activity, Candy, Hand, HeartPulse, LoaderCircle, Shuffle, Trash2, X, Pencil, ChevronDown, ChevronUp } from 'lucide-react';
+import { Hand, Shuffle, Trash2, X, Pencil, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { type Group, type GroupMode, type GroupUpdateRequest, useDeleteGroup, useUpdateGroup, useProbeGroup, useProbeGroupIQ, useProbeGroupItem, useProbeGroupItemIQ } from '@/api/group';
-import { useMonitorGroup, useScheduledProbeList } from '@/api/scheduled-probe';
+import { type Group, type GroupMode, type GroupUpdateRequest, useDeleteGroup, useUpdateGroup } from '@/api/group';
 import { useTranslations } from 'use-intl';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -44,6 +43,7 @@ function EditDialogContent({ group, displayMembers, isSubmitting, onSubmit }: Ed
                     mode: group.mode,
                     relay_config: group.relay_config,
                     members: displayMembers,
+                    model_configs: group.model_configs,
                 }}
                 submitText={t('detail.actions.save')}
                 submittingText={t('create.submitting')}
@@ -201,7 +201,8 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
         (group.items || []).map((item) => ({
             id: String(item.channel_grant_id),
             channel_grant_id: item.channel_grant_id,
-            name: item.model_name,
+            name: item.display_name || item.model_name,
+            model_name: item.model_name,
             enabled: item.available,
             channel_id: item.channel_id,
             channel_name: item.channel_name,
@@ -257,134 +258,6 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
         updateMode.mutate({ id: group.id, mode: value as GroupMode }, { onSuccess, onError });
     }, [group.id, group.mode, updateMode, onSuccess, onError]);
 
-    // 测活（体检）：拿最小的一次真实上游调用问一句"这个成员此刻通不通"。
-    // 结论由后端写进路由状态并经事件流广播，前端不落本地副本 —— 单条与一键共用同一份结论展示。
-    const probeOne = useProbeGroupItem();
-    const probeAll = useProbeGroup();
-    // 糖果测试（智商）：同一个落点、同一种结论结构，只是问的问题从"hi"换成了一道要算的题。
-    // 与测活分成两个 mutation 是有意的：点心跳和点糖果是两件不同的事，
-    // 共用一个 isPending 会让糖果转圈时心跳按钮也跟着变灰。
-    const probeIQOne = useProbeGroupItemIQ();
-    const probeIQAll = useProbeGroupIQ();
-
-    // 开启模型监控：把本分组下的模型按 (渠道, 模型) 归并后加进「模型监控」页。
-    // 标题取分组名（分组名就是它对外提供的模型名），配置取默认值：用户要的是"盯上这些通道"，
-    // 间隔与时段在监控页上还能改，先按默认值起手比先弹一张表单更省事。
-    const monitorGroup = useMonitorGroup();
-    const { data: monitorTasks } = useScheduledProbeList();
-    // 同名任务已在监控里时把图标点亮：用户一眼就能看出这个分组是不是已经被盯上了。
-    const isMonitored = (monitorTasks ?? []).some((task) => task.name === group.name);
-    // 正在测活的成员集合。只做按钮级反馈，不设全局串行锁：后端一条与一键是各自独立的一次调用，
-    // 用户点第二个成员不应该被第一条挡住。
-    const [probingItemIds, setProbingItemIds] = useState<Set<number>>(() => new Set());
-    const markProbing = useCallback((itemId: number, on: boolean) => {
-        setProbingItemIds((previous) => {
-            const next = new Set(previous);
-            if (on) next.add(itemId);
-            else next.delete(itemId);
-            return next;
-        });
-    }, []);
-
-    const handleProbe = useCallback((itemId: number) => {
-        markProbing(itemId, true);
-        probeOne.mutate(
-            { groupId: group.id, itemId },
-            {
-                onError: (error) => toast.error(t('toast.probeFailed'), { description: error.message }),
-                onSettled: () => markProbing(itemId, false),
-            },
-        );
-    }, [group.id, probeOne, markProbing, t]);
-
-    // 正在跑糖果测试的成员集合。与测活的集合各存一份: 两条请求互不相干,
-    // 合成一个集合会让"糖果转圈"顺手把心跳按钮也按下去。
-    const [probingIQItemIds, setProbingIQItemIds] = useState<Set<number>>(() => new Set());
-    const markProbingIQ = useCallback((itemId: number, on: boolean) => {
-        setProbingIQItemIds((previous) => {
-            const next = new Set(previous);
-            if (on) next.add(itemId);
-            else next.delete(itemId);
-            return next;
-        });
-    }, []);
-
-    // handleProbeIQ 问单个成员一道智商题。
-    // 三档分说: 没答上话(请求失败)既不是正常也不是降智 —— 后端这时不返回判分结论,
-    // 所以只有拿到 iq 才能说"它笨"; 答错用 warning, 因为这是"模型变笨了"这个观察, 不是一次失败的操作。
-    const handleProbeIQ = useCallback((itemId: number) => {
-        markProbingIQ(itemId, true);
-        probeIQOne.mutate(
-            { groupId: group.id, itemId },
-            {
-                onSuccess: (result) => {
-                    if (!result.iq) {
-                        toast.error(t('toast.probeIQFailed'), { description: result.message || undefined });
-                        return;
-                    }
-                    const conclusion = result.iq.correct
-                        ? t('card.iqNormalHint', { answer: result.iq.answer })
-                        : result.iq.answer === ''
-                            ? t('card.iqDumbNoAnswerHint')
-                            : t('card.iqDumbHint', { answer: result.iq.answer });
-                    if (result.iq.correct) toast.success(conclusion);
-                    else toast.warning(conclusion);
-                },
-                onError: (error) => toast.error(t('toast.probeFailed'), { description: error.message }),
-                onSettled: () => markProbingIQ(itemId, false),
-            },
-        );
-    }, [group.id, probeIQOne, markProbingIQ, t]);
-
-    // 一键糖果测试: 不传成员即问全部。
-    // 分三档数而不是"通/不通": 没答上话的既不是正常也不是降智, 混进任何一档都是假结论;
-    // 有降智时用 warning 而不是 error —— 降智是观察结果, 不是这次操作失败了。
-    const handleProbeIQAll = useCallback(() => {
-        probeIQAll.mutate({ groupId: group.id }, {
-            onSuccess: (results) => {
-                if (results.length === 0) return;
-                const dumb = results.filter((result) => result.iq && !result.iq.correct).length;
-                const normal = results.filter((result) => result.iq?.correct).length;
-                const failed = results.length - normal - dumb;
-                const summary = t('toast.probeIQDone', { normal, dumb });
-                const description = failed > 0 ? t('toast.probeIQPartialFailed', { count: failed }) : undefined;
-                if (dumb > 0) toast.warning(summary, { description });
-                else if (failed > 0) toast.error(summary, { description });
-                else toast.success(summary);
-            },
-            onError: (error) => toast.error(t('toast.probeFailed'), { description: error.message }),
-        });
-    }, [group.id, probeIQAll, t]);
-
-    // 一键测活：不传成员即测全部。结论本身由后端推送，这里只汇报"几条通几条不通"。
-    const handleProbeAll = useCallback(() => {
-        probeAll.mutate({ groupId: group.id }, {
-            onSuccess: (results) => {
-                const failed = results.filter((result) => !result.ok).length;
-                if (results.length === 0) return;
-                if (failed === 0) toast.success(t('toast.probeAllOk', { count: results.length }));
-                else toast.warning(t('toast.probeAllPartial', { ok: results.length - failed, failed }));
-            },
-            onError: (error) => toast.error(t('toast.probeFailed'), { description: error.message }),
-        });
-    }, [group.id, probeAll, t]);
-
-    // 开启模型监控：标题取分组名，配置取默认值（间隔 10 分钟、工作日 08:00–20:00）。
-    // 传成员而不是折算好的目标：折算要用到"某 (渠道, 模型) 下有哪些凭据"，那份候选列表在 hook 里取，
-    // 由它算 excluded_keys 才能保证只监控分组里真正用到的那几条凭据。
-    // 成功后只提示，不跳转：用户可能想连着给几个分组都点上，跳走反而打断这一串动作。
-    const handleMonitor = useCallback(() => {
-        monitorGroup.mutate({ name: group.name, items: group.items }, {
-            onSuccess: (result) => {
-                if (result.created) toast.success(t('toast.monitorCreated', { name: result.name, count: result.addedTargets }));
-                else if (result.addedTargets > 0) toast.success(t('toast.monitorMerged', { name: result.name, count: result.addedTargets }));
-                else if (result.narrowedTargets > 0) toast.success(t('toast.monitorNarrowed', { name: result.name, count: result.narrowedTargets }));
-                else toast.info(t('toast.monitorExists', { name: result.name }));
-            },
-            onError: (error) => toast.error(t('toast.monitorFailed'), { description: error.message }),
-        });
-    }, [group.name, group.items, monitorGroup, t]);
-
     const handleSubmitEdit = useCallback((values: GroupEditorValues, onDone?: () => void) => {
         const payload: GroupUpdateRequest & { id: number } = { id: group.id };
 
@@ -398,13 +271,25 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
             values.relay_config.member_stream_total_timeout_seconds !== group.relay_config.member_stream_total_timeout_seconds ||
             values.relay_config.member_cooldown_seconds !== group.relay_config.member_cooldown_seconds ||
             values.relay_config.member_affinity_seconds !== group.relay_config.member_affinity_seconds ||
-            values.relay_config.reasoning_filter !== group.relay_config.reasoning_filter
+            values.relay_config.reasoning_filter !== group.relay_config.reasoning_filter ||
+            JSON.stringify(values.relay_config.custom_retry_statuses ?? []) !== JSON.stringify(group.relay_config.custom_retry_statuses ?? [])
         ) payload.relay_config = values.relay_config;
         // 成员集合与顺序有任一处不同就整体提交; 后端按授权主键匹配, 已有成员保留其主键与统计。
         const nextGrantIDs = values.members.map((m) => m.channel_grant_id);
         const currentGrantIDs = (group.items || []).map((item) => item.channel_grant_id);
         if (nextGrantIDs.length !== currentGrantIDs.length || nextGrantIDs.some((id, i) => id !== currentGrantIDs[i])) {
             payload.items = nextGrantIDs.map((channel_grant_id) => ({ channel_grant_id }));
+        }
+        const stableModelConfigs = (configs: GroupEditorValues['model_configs']) => [...configs]
+            .map((config) => ({
+                model_name: config.model_name,
+                display_name: config.display_name || '',
+                capability_overrides: config.capability_overrides || {},
+                parameters: config.parameters || {},
+            }))
+            .sort((a, b) => a.model_name.localeCompare(b.model_name));
+        if (JSON.stringify(stableModelConfigs(values.model_configs)) !== JSON.stringify(stableModelConfigs(group.model_configs || []))) {
+            payload.model_configs = values.model_configs;
         }
 
         if (Object.keys(payload).length === 1) {
@@ -476,13 +361,7 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                     </div>
                 </div>
 
-                {/* 图标排用 gap-px 而不是 gap-1: 一行五个图标按钮时, 每个间隙省下的 3px 正好变成标题的宽度。
-                    实测(卡片宽 324.7px): gap-1 时标题只有 127px, 而三个最长的分组名要 138.7~139.2px,
-                    于是 claude-opus-4-8 / claude-opus-5-5 / gemini-3.8-flash 都被画了省略号;
-                    收到 gap-px 并压掉标题的右外边距后标题有 145px, 这三个名字都完整显示。
-                    只不过差之毫厘: 差的只有 0.06~0.53px, 用整数级的 scrollWidth 比对量不出来,
-                    验证时要按 Range 的小数宽度量(见 measure-precise.mjs)。
-                    按钮本身保持 28px 的可点区域, 不为了省宽度把点击目标改小。 */}
+                {/* 缩小图标间距，为分组名称多留一点空间，同时保持按钮点击区域。 */}
                 <div className="flex items-center gap-px shrink-0">
                     {/* 路由模式开关: 与右侧编辑/复制/删除同款图标按钮, 点一下即切换另一种模式。
                         图标即当前模式, 说明放在 Tooltip 里; 悬浮展开成员列表已足够表达"当前选了谁"。 */}
@@ -495,18 +374,6 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                         {group.mode === 'manual'
                             ? <Hand className="size-4" />
                             : <Shuffle className="size-4" />}
-                    </IconButton>
-
-                    <IconButton
-                        onClick={handleMonitor}
-                        disabled={monitorGroup.isPending || group.items.length === 0}
-                        className={cn('size-7', isMonitored && 'text-primary')}
-                        aria-label={t('card.monitor')}
-                        tip={isMonitored ? t('card.monitorOnHint') : t('card.monitorHint')}
-                    >
-                        {monitorGroup.isPending
-                            ? <LoaderCircle className="size-4 animate-spin" />
-                            : <Activity className="size-4" />}
                     </IconButton>
 
                     <MorphingDialog>
@@ -577,57 +444,7 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                             transition={{ duration: 0.25, ease: 'easeInOut' }}
                             className="overflow-hidden"
                         >
-                            <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-                                <span className="truncate text-[10px] font-medium text-muted-foreground">{t('form.items')}</span>
-                                <div className="flex shrink-0 items-center gap-1">
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <button
-                                                type="button"
-                                                disabled={probeAll.isPending}
-                                                onClick={(e) => { e.stopPropagation(); handleProbeAll(); }}
-                                                className={cn(
-                                                    'flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors',
-                                                    'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-                                                    probeAll.isPending && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground'
-                                                )}
-                                            >
-                                                {probeAll.isPending
-                                                    ? <LoaderCircle className="size-3 animate-spin" />
-                                                    : <HeartPulse className="size-3" />}
-                                                {t(probeAll.isPending ? 'card.probingAll' : 'card.probeAll')}
-                                            </button>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top" sideOffset={8} align="center">
-                                            {t('card.probeAllHint')}
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    {/* 一键糖果测试与一键测活并排, 各自独立转圈: 两个按钮问的是两件事, 
-                                        共用 loading 会让人以为"测活还没回来", 其实是糖果在跑。 */}
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <button
-                                                type="button"
-                                                disabled={probeIQAll.isPending}
-                                                onClick={(e) => { e.stopPropagation(); handleProbeIQAll(); }}
-                                                className={cn(
-                                                    'flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors',
-                                                    'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-                                                    probeIQAll.isPending && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground'
-                                                )}
-                                            >
-                                                {probeIQAll.isPending
-                                                    ? <LoaderCircle className="size-3 animate-spin" />
-                                                    : <Candy className="size-3" />}
-                                                {t(probeIQAll.isPending ? 'card.probingIQAll' : 'card.probeIQAll')}
-                                            </button>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top" sideOffset={8} align="center">
-                                            {t('card.probeIQAllHint')}
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </div>
-                            </div>
+                            <span className="mb-2 block truncate px-0.5 text-[10px] font-medium text-muted-foreground">{t('form.items')}</span>
 
                             {/* 移动端高度自适应: 内容少时不高, 内容多时限高并滚动。 */}
                             <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-border/50 bg-muted/30">
@@ -636,10 +453,6 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                                     onReorder={setMembers}
                                     onRemove={handleRemoveMember}
                                     onActivate={handleActivate}
-                                    onProbe={handleProbe}
-                                    probingItemIds={probingItemIds}
-                                    onProbeIQ={handleProbeIQ}
-                                    probingIQItemIds={probingIQItemIds}
                                     activeItemId={group.runtime.current_item_id}
                                     group={group}
                                     now={now}
@@ -686,56 +499,7 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                     pointerEvents: overlayRect ? 'auto' : 'none',
                 }}
             >
-                {/* 一键测活: 把整组挨个体检一遍。放在成员列表上方而不是卡片标题栏 —— 它是"对这组做一件事",
-                    与标题栏那排管理动作(切模式/编辑/复制/删除)不同层。 */}
-                <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-                    <span className="truncate text-[10px] font-medium text-muted-foreground">{t('form.items')}</span>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <button
-                                type="button"
-                                disabled={probeAll.isPending}
-                                onClick={handleProbeAll}
-                                className={cn(
-                                    'flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors',
-                                    'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-                                    probeAll.isPending && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground'
-                                )}
-                            >
-                                {probeAll.isPending
-                                    ? <LoaderCircle className="size-3 animate-spin" />
-                                    : <HeartPulse className="size-3" />}
-                                {t(probeAll.isPending ? 'card.probingAll' : 'card.probeAll')}
-                            </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={8} align="center">
-                            {t('card.probeAllHint')}
-                        </TooltipContent>
-                    </Tooltip>
-                    {/* 浮层里没有卡片级的点击手势, 所以这里不需要 stopPropagation。 */}
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <button
-                                type="button"
-                                disabled={probeIQAll.isPending}
-                                onClick={handleProbeIQAll}
-                                className={cn(
-                                    'flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors',
-                                    'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-                                    probeIQAll.isPending && 'opacity-50 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground'
-                                )}
-                            >
-                                {probeIQAll.isPending
-                                    ? <LoaderCircle className="size-3 animate-spin" />
-                                    : <Candy className="size-3" />}
-                                {t(probeIQAll.isPending ? 'card.probingIQAll' : 'card.probeIQAll')}
-                            </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={8} align="center">
-                            {t('card.probeIQAllHint')}
-                        </TooltipContent>
-                    </Tooltip>
-                </div>
+                <span className="mb-2 block shrink-0 truncate px-0.5 text-[10px] font-medium text-muted-foreground">{t('form.items')}</span>
 
                 <div className="h-101 min-h-0 shrink overflow-hidden rounded-xl border border-border/50 bg-muted/30">
                     <MemberList
@@ -744,10 +508,6 @@ export const GroupCard = memo(function GroupCard({ group, now }: { group: Group;
                         onRemove={handleRemoveMember}
                         // 两种模式都可点选: 手动模式指定当前成员, 故障转移模式强制优先使用。
                         onActivate={handleActivate}
-                        onProbe={handleProbe}
-                        probingItemIds={probingItemIds}
-                        onProbeIQ={handleProbeIQ}
-                        probingIQItemIds={probingIQItemIds}
                         activeItemId={group.runtime.current_item_id}
                         group={group}
                         now={now}

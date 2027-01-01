@@ -13,6 +13,7 @@ async function fixture(file, resolvedLocale) {
   const metric = { raw: 0, formatted: { value: '0', unit: '' } };
   const stats = Object.fromEntries(['total_cost','request_success','request_failed','request_count','wait_time','total_token','input_token','output_token','input_cost','output_cost'].map(key => [key, metric]));
   const known = {
+    '@/lib/protocol': { Protocol: { OpenAIChatCompletion: 2, OpenAIResponse: 4, AnthropicMessage: 8, OpenAIImage: 16, GoogleGemini: 32 }, protocolMaskForWireProtocol: protocol => ({ 'openai-chat-completions': 2, 'openai-responses': 4, 'anthropic-messages': 8, 'google-gemini': 32 })[protocol] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react': { useCallback: fn => fn, useRef: value => ({ current: value }), useState: value => [typeof value === 'function' ? value() : value, () => {}], useEffect() {} },
     'use-intl': { useTranslations: () => key => key },
@@ -41,6 +42,7 @@ async function fixture(file, resolvedLocale) {
     imports[specifier] = values;
   }
   imports['react/jsx-runtime'] = known['react/jsx-runtime'];
+  imports['@/lib/protocol'] = known['@/lib/protocol'];
   const code = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
   const context = createContext({});
   const module = new SourceTextModule(code, { context });

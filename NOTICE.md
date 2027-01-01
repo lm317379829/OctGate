@@ -6,7 +6,7 @@
 
 ## 1. 上游来源与许可证
 
-- 上游来源 remote：<https://github.com/xiaocqaq/octopus>（本仓库 origin 为 AzlmZ-del/Octopus）
+- 上游来源 remote：<https://github.com/xiaocqaq/octopus>（历史 `upstream` 为 AzlmZ-del/Octopus；当前维护仓库 `origin` 为 lm317379829/OctGate）
 - GitHub API 显示该仓库为 fork，其 source 为：<https://github.com/bestruirui/octopus>
 - 本仓库整理时比对的上游 checkout：
   - 完整提交：`1a8dfdec8f285409d63bdafa17b67b9777d43063`

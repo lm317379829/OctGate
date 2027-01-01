@@ -9,7 +9,6 @@ import { LogActions } from './modules/log/Actions';
 import { Home, HomeActions } from './modules/home';
 import { Channel, ChannelActions } from './modules/channel';
 import { Group, GroupActions } from './modules/group';
-import { ScheduledProbe as Probe, ScheduledProbeActions as ProbeActions } from './modules/scheduled-probe';
 import { Log } from './modules/log';
 import { Setting } from './modules/setting';
 import { useQuery } from '@tanstack/react-query';
@@ -27,7 +26,7 @@ function ModelPage({ active }: { active: boolean }) {
     return <ModelConfigPage search={search} layout={layout} sort={sort} filter={filter} active={active} />;
 }
 
-export function CandidateApplication({ active, portal }: { active: boolean; portal: HTMLElement }) {
+export function CandidateApplication({ active, portal, onClose }: { active: boolean; portal: HTMLElement; onClose?: () => void }) {
     const page = useAppStore(state => state.currentPage);
     const version = useQuery({
         queryKey: ['plugin-version'],
@@ -36,13 +35,12 @@ export function CandidateApplication({ active, portal }: { active: boolean; port
     });
     const visited = useRef(new Set<Page>());
     visited.current.add(page);
-    return <LogProvider active={active && (page === 'log' || page === 'channel')}><AppShell embedded version={version.data?.version}
+    return <LogProvider active={active && (page === 'log' || page === 'channel')}><AppShell embedded onClose={onClose} version={version.data?.version}
         notice={active ? <Toaster id="channel-switch" position="top-center" offset={0} mobileOffset={0} className="toaster group octo-switch-toaster" /> : undefined}
         actions={active ? <>
         {page === 'home' && <HomeActions />}
         {page === 'channel' && <ChannelActions />}
         {page === 'group' && <GroupActions />}
-        {page === 'probe' && <ProbeActions />}
         {page === 'log' && <LogActions />}
     </> : undefined}>
         {active && <Toaster />}
@@ -50,13 +48,12 @@ export function CandidateApplication({ active, portal }: { active: boolean; port
             {visited.current.has('model') && <div hidden={!active || page !== 'model'} className="h-full min-h-0">
                 <ModelPage active={active && page === 'model'} />
             </div>}
-            {(['home', 'channel', 'group', 'probe', 'log', 'setting'] as const).map(name => visited.current.has(name) && (
+            {(['home', 'channel', 'group', 'log', 'setting'] as const).map(name => visited.current.has(name) && (
                 <Activity key={name} mode={active && page === name ? 'visible' : 'hidden'}>
                     <div data-octopus-page={name} className="h-full min-h-0">
                         {name === 'home' && <Home />}
                         {name === 'channel' && <Channel active={active && page === 'channel'} />}
                         {name === 'group' && <Group />}
-                        {name === 'probe' && <Probe />}
                         {name === 'log' && <Log />}
                         {name === 'setting' && <Setting />}
                     </div>

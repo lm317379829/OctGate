@@ -50,3 +50,22 @@ test('adapter returns exact configured efforts and auto intersection',async()=>{
  assert.ok(exact);assert.equal((await adapter.resolveModel(provider,exact.id)).reasoning.efforts.length,2);
  }finally{s.close();}
 });
+test('failover labels auto while manual hides it from discovery but keeps resolution',async()=>{
+ const s=createStore(':memory:');try{
+  const ch=s.channelCreate(channel);
+  const grant=s.channelGrantCandidates().find(g=>g.channel_id===ch.id);
+  const failover=s.groupCreate({name:'fallbacks',mode:'failover',items:[{channel_grant_id:grant.id}]});
+  const manual=s.groupCreate({name:'pick',mode:'manual',items:[{channel_grant_id:grant.id}]});
+  const adapter=createOctopusAdapter({store:s,runtime:{}});
+  const failoverProvider=`octopus-g${failover.id}`,manualProvider=`octopus-g${manual.id}`;
+  const failoverAuto=await adapter.resolveModel(failoverProvider,'auto');
+  assert.equal(failoverAuto.name,'自动·故障转移');
+  const failoverModels=await adapter.listModels(failoverProvider);
+  assert.equal(failoverModels.find(m=>m.id==='auto')?.name,'自动·故障转移');
+  assert.ok(failoverModels.some(m=>m.id!=='auto'));
+  const manualModels=await adapter.listModels(manualProvider);
+  assert.equal(manualModels.some(m=>m.id==='auto'),false);
+  assert.ok(manualModels.some(m=>m.id!=='auto'));
+  assert.equal((await adapter.resolveModel(manualProvider,'auto')).id,'auto');
+ }finally{s.close();}
+});

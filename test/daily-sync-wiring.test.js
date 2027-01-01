@@ -56,7 +56,7 @@ test('Host schedules one deferred startup attempt and disposal cancels and drain
   let run, attempts = 0, stopped = 0, cleared = 0;
   const disposers = [];
   runInNewContext(source.slice(start, end), {
-    store: {}, getAttributionHeaders() {}, onCatalogChanged() {}, priceCache: {}, disposers,
+    store: {}, getAttributionHeaders() {}, onCatalogChanged() {}, priceCache: {}, channelLimiter: {}, disposers,
     createModelCatalogService: () => ({}),
     createModelSync: () => ({ refreshDailyOnStartup() { attempts++; return Promise.resolve({ success: true }); }, async stop() { stopped++; } }),
     setTimeout(fn, ms) { assert.equal(ms, 1500); run = fn; return { unref() {} }; },

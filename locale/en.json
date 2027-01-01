@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Octopus gateway",
-    "description": "Local LLM aggregation, failover routing, channel/group management, model pricing, and live request logs integrated into DSH. Open the Octopus tab from the left sidebar to configure channels and groups, then select the group's provider (octopus-g<ID>) and model in chats."
+    "description": "Local, multi-channel LLM aggregation and request-based failover for DeepSeek Harness (DSH). Open Octopus from the left sidebar, add a channel and its credentials, fetch and grant models, then create a manual or failover group. In chat, select the group's octopus-g<ID> provider and an authorized model; failover follows member order only after real request failures. Image generation and editing tools are available on OpenAI Chat Completions or Responses routes."
   }
 }

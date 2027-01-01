@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, CircleCheck, HeartCrack, HeartPulse, Pin } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleCheck, Pin } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { SCORE_STEP_TTL_MS, activeScore, probeDeadline, probeScoreVote, scoreDeadline, type Group, type GroupProbeResult } from '@/api/group';
+import { SCORE_STEP_TTL_MS, activeScore, scoreDeadline, type Group } from '@/api/group';
 
 // MemberStatusProps 描述成员的冷却和亲和状态。
 interface MemberStatusProps {
@@ -12,10 +12,6 @@ interface MemberStatusProps {
     now: number; // now 是所属列表共享的当前 Unix 毫秒时间。
     active?: boolean; // active 表示该成员当前正在使用。
     activeClassName?: string; // activeClassName 调整原有选中图标在不同列表中的间距。
-    // showProbe 决定要不要显示这枚体检徽标。
-    // 分组页的成员行自己带着一颗会变色的心跳按钮(结论在颜色里, 详情在悬停里),
-    // 徽标再画一次就是同一行两颗心说同一件事; 日志页没有那颗按钮, 所以默认仍然显示。
-    showProbe?: boolean;
 }
 
 // useRuntimeClock 为一个或多个分组提供共享倒计时当前时间。
@@ -25,12 +21,6 @@ export function useRuntimeClock(source?: Group | Group[]) {
     let enabled = false;
     let lastDeadline = 0;
     for (const group of groups) {
-        // 体检结论的有效期同样要走这个时钟：手动模式没有冷却倒计时，但结论到点也要自己消失。
-        // 少了这一项，页面开着不动时徽标会一直挂着，直到某次重新拉取数据才消失。
-        for (const probe of Object.values(group.runtime.probes ?? {})) {
-            enabled = true;
-            lastDeadline = Math.max(lastDeadline, probeDeadline(probe));
-        }
         if (group.mode !== 'failover') continue;
         enabled = true;
         lastDeadline = Math.max(lastDeadline, group.runtime.affinity_until);
@@ -68,18 +58,8 @@ export function useRuntimeClock(source?: Group | Group[]) {
     return now;
 }
 
-// freshProbe 取该成员仍在有效期内的体检结论：过期的结论一律当没有，要看就重新测活。
-// 有效期以结论自带的 expires_at 为准（定时测活按任务轮转周期给出），缺失时回落到兜底值。
-// 后端读出来时已经滤过一遍（刷新、换设备都一致），这里再滤一次是为了页面开着不动时到点自己消失。
-export function freshProbe(group: Group, itemId: number | undefined, now: number): GroupProbeResult | undefined {
-    if (itemId === undefined) return undefined;
-    const probe = group.runtime.probes?.[itemId];
-    if (!probe) return undefined;
-    return now < probeDeadline(probe) ? probe : undefined;
-}
-
-// MemberStatus 展示成员的强制标记、体检结论、健康分偏移、冷却、亲和倒计时或当前使用圆点。
-export function MemberStatus({ group, itemId, now, active = false, activeClassName, showProbe = true }: MemberStatusProps) {
+// MemberStatus 展示成员的强制标记、健康分偏移、冷却、亲和倒计时或当前使用圆点。
+export function MemberStatus({ group, itemId, now, active = false, activeClassName }: MemberStatusProps) {
     const t = useTranslations('group.card');
     const isPinned = group.mode === 'failover' && itemId !== undefined && group.pinned_item_id === itemId;
     // 健康分只在故障转移模式累积; 手动模式没有进程内路由, 后端恒回空表。
@@ -87,12 +67,7 @@ export function MemberStatus({ group, itemId, now, active = false, activeClassNa
     // 上游会恢复, 分数不是永久判决, 所以标记也要能在页面开着不动时自己走回 0。
     const rawScore = group.mode === 'failover' && itemId !== undefined ? (group.runtime.scores?.[itemId] ?? 0) : 0;
     const scoreAt = itemId !== undefined ? (group.runtime.score_at?.[itemId] ?? 0) : 0;
-    const baseScore = activeScore(rawScore, scoreAt, now);
-    // 体检结论两种模式都有：手动模式不参与选路，但"这条此刻通不通"仍是用户要看的结论。
-    const probe = freshProbe(group, itemId, now);
-    // 展示用的健康分 = 基础分 + 有效期内的测活加权（与后端选路同一条规则）。
-    // 结论过期后 probe 变成 undefined，这一档自动消失，不会出现"徽标没了但 +3 还在"。
-    const score = baseScore + (probe ? probeScoreVote(probe) : 0);
+    const score = activeScore(rawScore, scoreAt, now);
 
     if (group.mode === 'failover' && itemId !== undefined) {
         const cooldownUntil = group.runtime.cooldowns[itemId] ?? 0;
@@ -107,7 +82,6 @@ export function MemberStatus({ group, itemId, now, active = false, activeClassNa
             return (
                 <span className="flex shrink-0 items-center gap-1">
                     {isPinned && <PinnedMark label={t('pinned')} />}
-                    {showProbe && probe && <ProbeMark probe={probe} />}
                     <RankMark score={score} />
                     <Badge
                         variant="outline"
@@ -125,12 +99,11 @@ export function MemberStatus({ group, itemId, now, active = false, activeClassNa
         }
     }
 
-    if (!isPinned && !active && score === 0 && !probe) return null;
+    if (!isPinned && !active && score === 0) return null;
 
     return (
         <span className="flex shrink-0 items-center gap-1">
             {isPinned && <PinnedMark label={t('pinned')} />}
-            {probe && <ProbeMark probe={probe} />}
             <RankMark score={score} />
             {active && (
                 <span aria-hidden="true" className={cn('inline-flex shrink-0 text-primary', activeClassName)}>
@@ -138,36 +111,6 @@ export function MemberStatus({ group, itemId, now, active = false, activeClassNa
                 </span>
             )}
         </span>
-    );
-}
-
-// ProbeMark 标出该成员最近一次测活的结论: 只用一颗心 —— 通过是绿心, 失败是红心裂。
-// 耗时与错误正文一律放进悬停提示: 徽标里多写几个字符("6792ms")就会把成员行里的
-// "渠道 · 凭据"整段副标题挤没, 而成员名与渠道名才是这一行要传达的主信息(实测截图里那行副标题直接消失)。
-// 与 RankMark 并列而非互斥: 测活通过会在结论有效期内把健康分抬到满档, 两者一起看才明白这次排名上升是体检带来的。
-// 提示里带上有效期: 徽标到点会自己消失, 先说清"能看多久"才不至于让人以为它是丢了。
-function ProbeMark({ probe }: { probe: GroupProbeResult }) {
-    const t = useTranslations('group.card');
-    const conclusion = probe.ok
-        ? t('probeOk', { ms: probe.latency_ms })
-        : t('probeFailed', { message: probe.message || t('probeUnknownError') });
-    // 有效期由结论自带: 定时测活按所属任务的轮转周期算, 各不相同, 故就着这条结论现算而不是读常量。
-    const validMinutes = Math.max(1, Math.round((probeDeadline(probe) - probe.probed_at) / 60_000));
-    const title = `${conclusion} · ${t('probeValidFor', { minutes: validMinutes })}`;
-
-    return (
-        <Badge
-            variant="outline"
-            className={cn(
-                'shrink-0 px-1 py-0',
-                probe.ok
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-            )}
-            title={title}
-        >
-            {probe.ok ? <HeartPulse className="size-3" /> : <HeartCrack className="size-3" />}
-        </Badge>
     );
 }
 

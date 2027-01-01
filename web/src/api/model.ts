@@ -2,6 +2,45 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from './client';
 import { modelListQueryOptions } from './queries';
 
+export interface ModelCapabilityConfig {
+    automatic: Record<string, unknown>;
+    automatic_sources: Record<string, { source?: string } | string>;
+    overrides: Record<string, unknown>;
+    effective: Record<string, unknown>;
+    sources: Record<string, { source?: string } | string>;
+    warnings: string[];
+}
+
+export function useModelCapabilityConfig(name: string, channelId?: number) {
+    return useQuery({
+        queryKey: ['models', 'capability-config', channelId ?? 0, name],
+        queryFn: () => apiRequest<ModelCapabilityConfig>(`/api/v1/model/config?name=${encodeURIComponent(name)}&channel_id=${channelId ?? 0}`),
+        enabled: Boolean(name) && channelId !== undefined,
+    });
+}
+
+export interface ModelCapabilityConfigSaveInput {
+    name: string;
+    channel_id: number;
+    overrides: Record<string, unknown>;
+}
+
+export function useSaveModelCapabilityConfig() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (data: ModelCapabilityConfigSaveInput) =>
+            apiRequest<ModelCapabilityConfig>('/api/v1/model/config', { method: 'POST', body: data }),
+        onSuccess: (_result, data) => {
+            if (data.channel_id > 0) {
+                return queryClient.invalidateQueries({
+                    queryKey: ['models', 'capability-config', data.channel_id, data.name],
+                });
+            }
+        },
+    });
+}
+
 /**
  * LLM 价格信息
  */

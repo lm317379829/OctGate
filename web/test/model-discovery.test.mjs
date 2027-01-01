@@ -11,8 +11,13 @@ const discovery = (name, metadata, updated_at = '2026-12-08T10:00:00.000Z') => (
 async function fixture(replies = []) {
     const context = createContext({ structuredClone });
     const compile = path => ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+    const protocol = new SourceTextModule(compile('../src/lib/protocol.ts'), { context });
+    await protocol.link(() => { throw Error('Protocol helper must only import types'); }); await protocol.evaluate();
     const state = new SourceTextModule(compile('../src/components/modules/channel/state.ts'), { context });
-    await state.link(() => { throw Error('Unexpected state dependency'); });
+    await state.link(name => {
+        if (name === '@/lib/protocol') return protocol;
+        throw Error(`Unexpected state dependency: ${name}`);
+    });
     await state.evaluate();
     const calls = [], errors = [];
     const dependencies = {

@@ -50,7 +50,7 @@ const check = (value: unknown, message: string) => { if (!value) throw Error(mes
         check(path.startsWith('/__dsh-octopus/'), 'Unexpected network request: ' + path);
         const group = { id: 1, name: 'fixture', mode: 'manual', pinned_item_id: 0, items: [],
             relay_config: { member_max_attempts: 2, member_retry_interval_seconds: 1, member_non_stream_response_timeout_seconds: 120, member_stream_first_event_timeout_seconds: 30, member_stream_total_timeout_seconds: 180, member_cooldown_seconds: 60, member_affinity_seconds: 0, reasoning_filter: false },
-            runtime: { group_id: 1, current_item_id: 0, probe_item_id: 0, affinity_until: 0, cooldowns: {}, scores: {}, score_at: {}, probes: {} } };
+            runtime: { group_id: 1, current_item_id: 0, probe_item_id: 0, affinity_until: 0, cooldowns: {}, scores: {}, score_at: {} } };
         return new Response(JSON.stringify({ data: path.endsWith('/api/v1/group/list') ? [group] : [] }));
     };
     console.error = (...args) => errors.push(args.map(String).join(' '));

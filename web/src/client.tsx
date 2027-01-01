@@ -94,7 +94,7 @@ export function mount(container: HTMLElement, host?: Partial<HostState>, options
 }
 
 function render(instance: Instance) {
-  const { root, queries, surface, portal, host, page, visible, pause } = instance;
+  const { root, queries, surface, portal, host, page, visible, pause, onClose } = instance;
   root.render(
     <ThemeProvider scope={surface} host={host}>
       <QueryClientProvider client={queries}>
@@ -105,7 +105,7 @@ function render(instance: Instance) {
               <AppNavigationProvider>
               <PageActionsProvider>
               {page === 'app' ? (
-                <CandidateApplication active={visible && pause === null} portal={portal} />
+                <CandidateApplication active={visible && pause === null} portal={portal} onClose={onClose} />
               ) : page === 'model' ? (
                 <ModelConfigProvider portal={portal}>
                   <ModelConfigPage active={visible && pause === null} />

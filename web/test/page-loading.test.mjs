@@ -50,10 +50,10 @@ test('every page module the application renders is imported statically', () => {
     './modules/home',
     './modules/channel',
     './modules/group',
-    './modules/scheduled-probe',
     './modules/log',
     './modules/setting',
   ]) {
     assert.match(code, new RegExp(`import \\{[^}]*\\} from '${specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   }
+  assert.equal(code.includes('scheduled-probe'), false, 'active probe pages must not ship in the application');
 });

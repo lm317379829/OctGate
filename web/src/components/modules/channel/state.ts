@@ -1,4 +1,5 @@
-import type { ChannelBalanceConfig, ChannelDetail } from '@/api/channel';
+import type { ChannelBalanceConfig, ChannelDetail, WireProtocol } from '@/api/channel';
+import { protocolMaskForWireProtocol } from '@/lib/protocol';
 
 function copyModelDiscovery(value: ChannelDetail['model_metadata'][number]): ChannelDetail['model_metadata'][number] {
     return { ...value, metadata: JSON.parse(JSON.stringify(value.metadata)) };
@@ -22,7 +23,13 @@ export type ChannelFormState = {
     name: string;
     dialect: ChannelDetail['dialect'];
     base_url: string;
+    default_protocol: WireProtocol;
     enabled: boolean;
+    max_concurrent_requests: number;
+    handoff_skill_enabled: boolean;
+    fixed_subsession_skill_enabled: boolean;
+    handoff_max_turns: number;
+    handoff_max_tokens: number;
     proxy: boolean;
     openai_chat_completion_path: string;
     openai_response_path: string;
@@ -31,6 +38,8 @@ export type ChannelFormState = {
     openai_image_edit_path: string;
     keys: { name: string; key: string; enabled: boolean }[];
     models: string[];
+    model_display_names: Map<string, string>;
+    model_protocols: Map<string, WireProtocol | null>;
     model_metadata: ChannelDetail['model_metadata'];
     grants: Map<string, number>; // 键为 grantKey(模型名, 凭据名), 值为 Protocol 位掩码。
     custom_header: ChannelDetail['custom_header'];
@@ -61,11 +70,31 @@ export function addModelGrantKeys(keyNames: string[], isAllKeys: boolean, select
     return isAllKeys ? keyNames : [selectedKey];
 }
 
+export function addModelGrants(
+    state: Pick<ChannelFormState, 'grants' | 'default_protocol'>,
+    modelName: string,
+    keyNames: string[],
+) {
+    const grants = new Map(state.grants);
+    const defaultMask = protocolMaskForWireProtocol(state.default_protocol);
+    for (const keyName of keyNames) {
+        const mapKey = grantKey(modelName, keyName);
+        grants.set(mapKey, (grants.get(mapKey) ?? 0) || defaultMask);
+    }
+    return grants;
+}
+
 export const emptyFormState: ChannelFormState = {
     name: '',
     dialect: 'generic',
     base_url: '',
+    default_protocol: 'openai-chat-completions',
     enabled: true,
+    max_concurrent_requests: 0,
+    handoff_skill_enabled: false,
+    fixed_subsession_skill_enabled: false,
+    handoff_max_turns: 100,
+    handoff_max_tokens: 250_000,
     proxy: false,
     openai_chat_completion_path: '/v1/chat/completions',
     openai_response_path: '/v1/responses',
@@ -74,6 +103,8 @@ export const emptyFormState: ChannelFormState = {
     openai_image_edit_path: '/v1/images/edits',
     keys: [],
     models: [],
+    model_display_names: new Map(),
+    model_protocols: new Map(),
     model_metadata: [],
     grants: new Map(),
     custom_header: [],
@@ -88,7 +119,13 @@ export function fromChannel(channel: ChannelDetail): ChannelFormState {
         name: channel.name,
         dialect: channel.dialect,
         base_url: channel.base_url,
+        default_protocol: channel.default_protocol ?? 'openai-chat-completions',
         enabled: channel.enabled,
+        max_concurrent_requests: Number.isSafeInteger(channel.max_concurrent_requests) && Number(channel.max_concurrent_requests) >= 0 ? Number(channel.max_concurrent_requests) : 0,
+        handoff_skill_enabled: channel.handoff_skill_enabled === true,
+        fixed_subsession_skill_enabled: channel.fixed_subsession_skill_enabled === true,
+        handoff_max_turns: Number.isSafeInteger(channel.handoff_max_turns) && Number(channel.handoff_max_turns) >= 5 ? Number(channel.handoff_max_turns) : 100,
+        handoff_max_tokens: Number.isSafeInteger(channel.handoff_max_tokens) && Number(channel.handoff_max_tokens) > 0 ? Number(channel.handoff_max_tokens) : 250_000,
         proxy: channel.proxy,
         openai_chat_completion_path: channel.openai_chat_completion_path,
         openai_response_path: channel.openai_response_path,
@@ -97,6 +134,8 @@ export function fromChannel(channel: ChannelDetail): ChannelFormState {
         openai_image_edit_path: channel.openai_image_edit_path,
         keys: channel.keys.map(({ name, key, enabled }) => ({ name, key, enabled })),
         models: [...channel.models],
+        model_display_names: new Map(channel.models.map((name) => [name, channel.model_display_names?.find((entry) => entry.name === name)?.display_name ?? ''])),
+        model_protocols: new Map(channel.models.map((name) => [name, channel.model_protocols?.find((entry) => entry.name === name)?.protocol_override ?? null])),
         model_metadata: channel.model_metadata.map(copyModelDiscovery),
         grants: new Map(channel.grants.map((g) => [grantKey(g.model_name, g.key_name), g.protocols])),
         custom_header: channel.custom_header,
@@ -114,7 +153,9 @@ export function toChannelConfig(state: ChannelFormState) {
         name: state.name.trim(),
         dialect: state.dialect,
         enabled: state.enabled,
+        max_concurrent_requests: state.max_concurrent_requests,
         base_url: state.base_url.trim(),
+        default_protocol: state.default_protocol,
         openai_chat_completion_path: state.openai_chat_completion_path.trim(),
         openai_response_path: state.openai_response_path.trim(),
         anthropic_message_path: state.anthropic_message_path.trim(),
@@ -135,9 +176,15 @@ export function toChannelDetail(state: ChannelFormState, id: number): ChannelDet
     return {
         ...toChannelConfig(state),
         id,
+        handoff_skill_enabled: state.handoff_skill_enabled,
+        fixed_subsession_skill_enabled: state.fixed_subsession_skill_enabled,
+        handoff_max_turns: state.handoff_max_turns,
+        handoff_max_tokens: state.handoff_max_tokens,
         ...(state.balance_config === undefined ? {} : { balance_config: copyBalanceConfig(state.balance_config) }),
         keys: state.keys.map(({ name, key, enabled }) => ({ name: name.trim(), key: key.trim(), enabled })),
         models: [...state.models],
+        model_display_names: state.models.map((name) => ({ name, display_name: state.model_display_names.get(name) ?? '' })),
+        model_protocols: state.models.map((name) => ({ name, protocol_override: state.model_protocols.get(name) ?? null })),
         model_metadata: state.model_metadata.filter(model => state.models.includes(model.name)).map(copyModelDiscovery),
         grants: [...state.grants]
             .filter(([, protocols]) => protocols !== 0)

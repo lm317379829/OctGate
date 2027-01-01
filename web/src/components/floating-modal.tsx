@@ -172,7 +172,7 @@ export function CandidateFloatingModal({ host, options, open = true, onClose, tr
 
   return (
     <dialog ref={dialogRef} className="candidate-floating-overlay" role="dialog" aria-modal="true"
-      aria-label={host?.locale === 'en' ? 'Octopus Gateway' : 'Octopus 网关'}
+      aria-label={host?.locale === 'en' ? 'Octopus Gateway' : '章鱼网关'}
       onCancel={event => {
         if (!latest.current.open || !dialogRef.current?.open || event.target !== event.currentTarget) return;
         event.preventDefault(); event.stopPropagation();

@@ -15,10 +15,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FormGrants } from './FormGrants';
 import { FormKeys } from './FormKeys';
 import { FormBalance } from './FormBalance';
-import { FormXingchiLogin } from './FormXingchiLogin';
 import { IconButton } from '@/components/common/IconButton';
 import { useLocaleSelection } from '@/provider/locale';
 import {
@@ -27,8 +27,15 @@ import {
     toChannelDetail,
     type ChannelFormState,
 } from './state';
+import { handoffTokenDraftAfterToggle, parseHandoffTokenInputDraft } from './handoff-token-input';
+import { parseConcurrencyLimitDraft } from './concurrency-limit-input';
 
 type StepID = 'preset' | 'connection' | 'keys' | 'grants' | 'balance' | 'advanced';
+
+const validTurnLimit = (value: number) => Number.isSafeInteger(value) && value >= 5;
+const validTokenLimit = (value: number) => Number.isSafeInteger(value) && value > 0;
+const validMaxConcurrentLimit = (value: number) => Number.isSafeInteger(value) && value >= 0;
+const validHandoffLimits = (state: ChannelFormState) => validTurnLimit(state.handoff_max_turns) && validTokenLimit(state.handoff_max_tokens);
 
 // ChannelForm 新建与编辑共用; 编辑时按 id 取回整份配置, 到齐后再进表单。
 // 配置不随渠道列表下发, 故编辑必然要等这一趟请求; 占位与表单同高, 弹窗不会因此跳动。
@@ -64,6 +71,8 @@ function ChannelFormFields({ channel, onBack }: { channel?: ChannelDetail; onBac
     const createChannel = useCreateChannel();
     const updateChannel = useUpdateChannel();
     const [state, setState] = useState<ChannelFormState>(channel ? fromChannel(channel) : emptyFormState);
+    const [maxConcurrentDraft, setMaxConcurrentDraft] = useState(() => String(state.max_concurrent_requests));
+    const [handoffTokenDraft, setHandoffTokenDraft] = useState(() => String(state.handoff_max_tokens));
     const [step, setStep] = useState<StepID>(channel ? 'connection' : 'preset');
     const [channelId, setChannelId] = useState(channel?.id);
     const stateRef = useRef(state);
@@ -85,7 +94,9 @@ function ChannelFormFields({ channel, onBack }: { channel?: ChannelDetail; onBac
             next.openai_image_generation_path,
             next.openai_image_edit_path,
         ].every((path) => path === '' || path.startsWith('/'))
-        && next.keys.some((key) => key.name.trim() !== '' && key.key.trim() !== '');
+        && next.keys.some((key) => key.name.trim() !== '' && key.key.trim() !== '')
+        && validMaxConcurrentLimit(next.max_concurrent_requests)
+        && validHandoffLimits(next);
 
     const ensureSaved = () => {
         const run = persistChain.current.then(async () => {
@@ -249,6 +260,35 @@ function ChannelFormFields({ channel, onBack }: { channel?: ChannelDetail; onBac
                                     required
                                 />
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor={`${idPrefix}-default-protocol`}>{t('defaultProtocol')}</Label>
+                                <Select value={state.default_protocol} onValueChange={(value) => updateState({ ...state, default_protocol: value as ChannelFormState['default_protocol'] })}>
+                                    <SelectTrigger id={`${idPrefix}-default-protocol`} className="w-full rounded-xl"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="openai-chat-completions">OpenAI Chat Completions</SelectItem>
+                                        <SelectItem value="openai-responses">OpenAI Responses API</SelectItem>
+                                        <SelectItem value="anthropic-messages">Anthropic Messages API</SelectItem>
+                                        <SelectItem value="google-gemini">Google Gemini</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor={`${idPrefix}-max-concurrent`}>{t('maxConcurrentRequests')}</Label>
+                                <Input id={`${idPrefix}-max-concurrent`} type="text" inputMode="numeric"
+                                    value={maxConcurrentDraft}
+                                    aria-invalid={!validMaxConcurrentLimit(state.max_concurrent_requests)}
+                                    onChange={(event) => {
+                                        const parsed = parseConcurrencyLimitDraft(event.target.value);
+                                        setMaxConcurrentDraft(parsed.draft);
+                                        updateState({ ...state, max_concurrent_requests: parsed.value ?? Number.NaN });
+                                    }}
+                                    onBlur={() => {
+                                        if (validMaxConcurrentLimit(state.max_concurrent_requests)) {
+                                            setMaxConcurrentDraft(String(state.max_concurrent_requests));
+                                        }
+                                    }} className="rounded-xl" />
+                                <p className="text-xs text-muted-foreground">{t('maxConcurrentRequestsHint')}</p>
+                            </div>
                             {([
                                 ['openai_chat_completion_path', 'OpenAI Chat'],
                                 ['openai_response_path', 'OpenAI Responses'],
@@ -282,8 +322,7 @@ function ChannelFormFields({ channel, onBack }: { channel?: ChannelDetail; onBac
                     )}
 
                     {step === 'keys' && <div className="flex h-full min-h-0 flex-col gap-3">
-                        <FormXingchiLogin channelId={channelId} baseUrl={state.base_url} active />
-                        <FormKeys state={state} setState={updateState} />
+                        <FormKeys state={state} setState={updateState} channelId={channelId} />
                     </div>}
                     {step === 'grants' && <FormGrants state={state} setState={updateState} channelId={channelId} ensureSaved={ensureSaved} />}
 
@@ -293,6 +332,65 @@ function ChannelFormFields({ channel, onBack }: { channel?: ChannelDetail; onBac
 
                     {step === 'advanced' && (
                         <div className="space-y-4 pt-2">
+                            <div className="flex flex-wrap items-center gap-6">
+                                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                    <Switch checked={state.handoff_skill_enabled} onCheckedChange={(checked) => {
+                                        const tokenInput = handoffTokenDraftAfterToggle(
+                                            checked,
+                                            handoffTokenDraft,
+                                            state.handoff_max_tokens,
+                                            emptyFormState.handoff_max_tokens,
+                                        );
+                                        setHandoffTokenDraft(tokenInput.draft);
+                                        updateState({
+                                            ...state,
+                                            handoff_skill_enabled: checked,
+                                            handoff_max_turns: checked || validTurnLimit(state.handoff_max_turns) ? state.handoff_max_turns : emptyFormState.handoff_max_turns,
+                                            handoff_max_tokens: tokenInput.value,
+                                        });
+                                    }} />
+                                    {t('sessionHandoffSkill')}
+                                </label>
+                                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                    <Switch checked={state.fixed_subsession_skill_enabled}
+                                        onCheckedChange={(checked) => updateState({ ...state, fixed_subsession_skill_enabled: checked })} />
+                                    {t('fixedSubsessionSkill')}
+                                </label>
+                            </div>
+                            {state.handoff_skill_enabled && (
+                                <div className="space-y-3">
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`${idPrefix}-handoff-max-turns`}>{t('handoffMaxTurns')}</Label>
+                                            <Input id={`${idPrefix}-handoff-max-turns`} type="number" min={5} max={Number.MAX_SAFE_INTEGER} step={1}
+                                                value={Number.isNaN(state.handoff_max_turns) ? '' : state.handoff_max_turns}
+                                                aria-invalid={!validTurnLimit(state.handoff_max_turns)}
+                                                onChange={(event) => updateState({ ...state, handoff_max_turns: event.target.valueAsNumber })}
+                                                className="rounded-xl" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`${idPrefix}-handoff-max-tokens`}>{t('handoffMaxTokens')}</Label>
+                                            <Input id={`${idPrefix}-handoff-max-tokens`} type="text"
+                                                value={handoffTokenDraft}
+                                                aria-invalid={!validTokenLimit(state.handoff_max_tokens)}
+                                                onChange={(event) => {
+                                                    const parsed = parseHandoffTokenInputDraft(event.target.value);
+                                                    setHandoffTokenDraft(parsed.draft);
+                                                    updateState({ ...state, handoff_max_tokens: parsed.value ?? Number.NaN });
+                                                }}
+                                                className="rounded-xl" />
+                                        </div>
+                                    </div>
+                                    {validHandoffLimits(state) && (
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('handoffThresholdPreview', {
+                                                turns: Math.floor(state.handoff_max_turns * 4 / 5),
+                                                tokens: Math.floor(state.handoff_max_tokens * 4 / 5),
+                                            })}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                             {([
                                 ['channel_proxy', t('channelProxy')],
                                 ['match_regex', t('matchRegex')],

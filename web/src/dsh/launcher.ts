@@ -124,7 +124,7 @@ export function createHostLauncher(ctx: HostStateContext, hostReact: HostReact, 
         }, [open, hostState]);
 
         const h = hostReact.createElement;
-        const title = hostState.locale === 'en' ? 'Octopus Gateway' : 'Octopus 网关';
+        const title = hostState.locale === 'en' ? 'Octopus Gateway' : '章鱼网关';
         const icon = h('svg', { width: 18, height: 18, viewBox: '0 0 36 36', fill: 'none', stroke: 'currentColor', strokeWidth: 2.35, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
             h('path', { d: 'M8.4 30Q11.6 30 11.6 27.76Q11.6 26.8 10.92 26.12C10 25.2 6.8 22 6.8 17.2C6.8 10.8 11.6 6 18 6C24.4 6 29.2 10.8 29.2 17.2C29.2 22 26 25.2 25.08 26.12Q24.4 26.8 24.4 27.76Q24.4 30 27.6 30' }),
             h('path', { d: 'M15.76 25.84V28.4C15.76 29.28 15.04 30 14.16 30' }),

@@ -14,12 +14,13 @@ function maskKey(key: string) {
 
 // FormKeys 渠道凭据的增删改。
 // 凭据改名后其授权要跟着改名, 否则授权会指向已不存在的凭据; 删除凭据同时删掉它的全部授权。
-export function FormKeys({ state, setState }: {
+export function FormKeys({ state, setState, channelId }: {
     state: ChannelFormState;
     setState: (next: ChannelFormState) => void;
+    channelId?: number;
 }) {
     const t = useTranslations('channel.form');
-    const { probe, pendingKey } = useModelProbe();
+    const { probe, pendingKey } = useModelProbe(channelId);
     const [editing, setEditing] = useState<number | null>(null);
     const [draft, setDraft] = useState({ name: '', key: '' });
 

@@ -1,15 +1,15 @@
-# Octopus
+# 章鱼聚合网关
 
-Octopus 是适用于 DeepSeek Harness（DSH）的本地多渠道 LLM 网关。你可以把多个模型服务接入渠道，再通过分组在对话中选择和切换模型。
+章鱼聚合网关（Octopus）是集成于 DeepSeek Harness（DSH）的本地多渠道 LLM 网关。多个模型服务作为渠道接入，再通过分组把上游模型带入 DSH 对话；不需要把每个上游服务分别注册成 DSH provider。
 
 ## 功能
 
-- **多渠道与分组路由**：为每个渠道配置地址、协议、模型和密钥；分组支持手动选择或故障转移、优先级、冷却、亲和期和健康探测。每个分组在 DSH 中显示为独立的 `octopus-g<ID>` 提供方。
+- **多渠道与分组路由**：为每个渠道配置地址、协议、模型和凭据；分组支持手动固定成员，或按成员顺序根据真实请求结果故障转移，并支持冷却、恢复与亲和时间。每个分组在 DSH 中显示为独立的 `octopus-g<ID>` 提供方。
 - **模型能力与价格**：获取渠道模型，配置上下文、输出上限和推理等级；每日同步模型规格和参考价格，并保留手动覆盖。
 - **余额与消耗**：按渠道查询余额，配置 JSON 字段路径和换算比例，并查看今日及单次消耗。余额访问令牌单独保存于宿主凭据库，不包含在渠道备份中。
-- **实时日志与监控**：查看请求状态、用量、耗时、重试历史和错误详情；日志及请求／响应详情按保留条数保存于本地，重启后恢复；支持停止进行中的请求、清理日志及定时探测。
+- **实时请求日志**：查看请求状态、用量、耗时、重试历史和错误详情；日志及请求／响应详情按保留条数保存于本地，重启后恢复；支持停止进行中的请求和清理日志。
 - **数据管理**：使用本地 SQLite 数据库保存配置和统计，支持备份导入与导出。
-- **DSH 集成**：在左侧栏打开独立悬浮面板，使用宿主主题与语言，并提供 `octopus_gateway` 工具。Web 与 Desktop 的 DSH WebView 共用插件客户端入口。
+- **DSH 集成**：在左侧栏打开独立悬浮面板，使用宿主主题与语言，并提供 `octopus_gateway`、`octopus_image_generation`、`octopus_image_edit` 工具。Web 与 Desktop 的 DSH WebView 共用插件客户端入口。
 
 ## 安装
 
@@ -20,15 +20,9 @@ dsh plugin --profile desktop add dsh-octopus-gateway   # Desktop
 dsh plugin --profile web add dsh-octopus-gateway       # Web
 ```
 
-装完**重启该 profile 的 DSH 进程**（bundle 的 host 半边在启动时加载）。也可以在 DSH 的「插件市场 / 添加插件」里搜 `dsh-octopus-gateway` 安装。
+安装后在插件管理器确认插件已启用，并按界面给出的 `nextStep` 完成后续操作；不要仅凭安装命令返回就假定 Host 已加载。也可以在 DSH 的「插件市场 / 添加插件」里搜 `dsh-octopus-gateway` 安装。
 
-> **找不到 `dsh` 命令？** 部分安装方式不会把 CLI 加进 PATH。可以直接调用宿主自带的入口（Windows）：
->
-> ```powershell
-> & "D:\Program Files\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" plugin --profile desktop add dsh-octopus-gateway
-> ```
->
-> `--profile` 决定 profile 目录；profile 名与 `%USERPROFILE%\.dsh\profiles` 下的目录一致。
+> **找不到 `dsh` 命令？** 部分安装方式不会把 CLI 加进 PATH。可在 DSH 的插件管理器中按包名 `dsh-octopus-gateway` 安装；若使用 CLI，请先定位当前安装目录自带的 `dsh` 入口。`--profile` 决定 profile 目录；profile 名与 `%USERPROFILE%\.dsh\profiles` 下的目录一致。
 
 也可以让 DSH Agent 使用插件管理器安装。先调用 `{"action":"list_bundles"}` 检查是否已经安装，再使用以下工具参数：
 
@@ -59,35 +53,64 @@ dsh plugin --profile web add dsh-octopus-gateway       # Web
 ### 从源码构建（开发）
 
 ```bash
-git clone https://github.com/AzlmZ-del/Octopus.git
-cd Octopus
+git clone https://github.com/lm317379829/OctGate.git
+cd OctGate
 pnpm install --frozen-lockfile
 pnpm run build        # 生成客户端产物与来源清单
-pnpm test             # 宿主与历史回归
+node --experimental-vm-modules --test test/*.test.js # Host 回归；VM 模块需显式启用
+pnpm --dir web test   # Web 回归
 ```
 
-以本地目录安装进当前 profile，改码并重新构建后重启 DSH 即生效（不会重装依赖树）：
+以本地目录安装进当前 profile（不会重新安装依赖树）：
 
 ```bash
-dsh plugin --profile desktop add "D:/Agents Work Folder/Octopus"
+  dsh plugin --profile desktop add "D:/path/to/OctGate"
 ```
 
-本地目录安装依赖该目录，源码变化后必须重新构建；构建产物变化后按插件管理器的提示重启，使新客户端加载。
+本地目录安装依赖该目录，源码变化后必须重新构建。构建后，已启用的本地插件需通过 Host 插件的重新组合／加载更新；只刷新浏览器页面不能更新 Host 端代码。
 
 ### 验证安装
 
-- DSH 左侧导航栏出现 **Octopus** 图标，点开是独立悬浮面板。
-- 面板左侧导航依次是首页、渠道、分组、模型监控、日志与设置，各页能正常打开。
+- DSH 左侧导航栏出现 **章鱼网关** 入口，点开是独立悬浮面板。
+- 面板导航依次是首页、渠道、分组、日志与设置，各页能正常打开。
 - 在「渠道」页新建一个渠道后，对话的模型选择器出现对应的 `octopus-g<ID>` 分组。
 - npm 包名不带作用域：`dsh-octopus-gateway`。插件在 DSH 内的配置标识与包名一致，升级后配置照旧生效。
 
 ## 使用
 
-在 Octopus 面板创建渠道和分组，再在对话中选择对应的 `octopus-g<ID>` 提供方及模型。
+在章鱼网关面板创建渠道和分组，再在对话中选择对应的 `octopus-g<ID>` 提供方及模型。
+
+插件不发起定时或手动探活，也不会运行旧版的模型监控任务。手动拉取渠道模型列表、余额查询和基于真实请求的故障切换不受影响。旧监控配置只为数据库和备份兼容保留，不在面板显示，也不会参与选路。
+
+### 快速上手：从渠道到对话
+
+1. 在 DSH 左侧栏打开 **章鱼网关**，进入 **渠道** 页并创建渠道。新建流程依次包含 **开始、连接、凭据、模型、余额、高级**；已有渠道可从列表编辑。
+2. 在 **开始** 选择适合上游的预设（也可跳过），再在 **连接** 填写渠道名称、Base URL 和默认协议。最大并发请求数按渠道共享，`0` 表示不限；Base URL 与所选协议应符合上游 API 实际支持的格式。
+3. 在 **凭据** 添加并启用 API 凭据。切到 **模型**，按 **拉取** 从上游发现模型；然后给需要的模型勾选可用凭据／协议授权。若上游不支持自动发现，可在模型页手动添加模型名。
+4. **余额** 是可选项：按上游响应填写 JSON 字段路径、换算比例和令牌来源。余额令牌单独保存在宿主凭据库，不随渠道备份导出。**高级** 可配置渠道代理、匹配正则、参数覆盖和自定义请求头；协议也可以按模型覆盖。
+5. 进入 **分组** 页创建分组并添加成员（模型与渠道的组合）。选 **手动** 固定当前成员，或选 **故障转移** 让系统按成员顺序在真实请求失败后切换；重试、冷却及亲和参数按需要调整。
+6. 回到 DSH 对话的模型选择器，选择该分组对应的 `octopus-g<ID>` 提供方和已经授权的模型。若找不到分组，先检查渠道是否启用、模型是否授权，以及分组是否包含该模型。
+7. 出错时查看 **日志** 页中的状态、耗时、重试与错误详情。具备工具调用能力的 Agent 还可用 `octopus_gateway` 查询分组状态或切换成员；手动模式切换当前成员，故障转移模式则固定优先成员。
+
+### 协议选择
+
+在渠道的 **连接** 步骤选择默认 wire protocol：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 或 Google Gemini。模型可单独覆盖渠道默认协议；有效路由按“模型覆盖 > 该模型已有的渠道凭据协议授权 > 渠道默认协议”解析，因此未设置覆盖的旧授权继续按原协议工作。Gemini 渠道会使用原生 Gemini 模型发现与请求格式。
+
+### 渠道并发与分组模型设置
+
+渠道高级设置中的最大并发请求数按渠道共享，跨该渠道的模型、密钥以及图像、余额和模型发现请求共同计数；`0` 表示不限制。降低上限不会中断正在运行的请求。渠道模型可设置显示名，但实际请求仍使用上游模型名和原有路由 ID。模型能力摘要会显示自动值、渠道覆盖、有效值及来源。
+
+分组的「模型」页按实际模型名设置显示名、能力覆盖和参数默认值。能力覆盖会受当前可用成员能力约束；参数只在调用方未提供该项时作为默认值，并按选中成员的协议映射，当前协议不支持的参数会省略并记录诊断警告。
+
+分组「重试状态码」可输入逗号分隔的三位 HTTP 状态或闭区间，例如 `408, 429, 500-504`。自定义状态只作用于真实的非成功 HTTP 响应，并沿用分组重试次数和故障转移设置；`401`、`403`、本地取消以及 HTTP 200 响应流内的错误不会因该列表变成可重试。
+
+### 图像生成与编辑
+
+支持 DSH 工具调用的会话可使用 `octopus_image_generation` 生成图像，或使用 `octopus_image_edit` 编辑当前会话最近一张未 offload 的用户图像。工具沿用当前选中分组的渠道凭据、代理和自定义请求头；仅支持有效路由为 OpenAI Chat Completions 或 Responses 的模型。默认图像模型为 `gpt-image-1`，可选输出尺寸为 `1024x1024`、`1024x1536` 或 `1536x1024`。工具只接受上游返回的 base64 图像，不会下载 URL；生成结果保存为 DSH 图像附件。
 
 代理支持 `http://`、`https://`、`socks5://` 和 `socks5h://`，渠道代理优先于全局代理。两种 SOCKS 地址都由代理解析目标域名；undici 将 SOCKS5 支持标记为实验性。配置代理后，依赖缺失、配置无效或代理请求失败会明确报错，不会回退直连。
 
-配置渠道时，模型 API 密钥会随数据库备份导出，请妥善保管备份。导入会在事务内校验父实体和渠道请求配置；缺失父实体或身份不一致的子记录会整批拒绝，不执行跨库 ID 映射。升级前也应先备份；卸载插件不会自动删除数据库。请勿同时启用使用同一路由的多个 Octopus 插件。
+配置渠道时，模型 API 密钥会随数据库备份导出，请妥善保管备份。导入会在事务内校验父实体和渠道请求配置；缺失父实体或身份不一致的子记录会整批拒绝，不执行跨库 ID 映射。升级前也应先备份；卸载插件不会自动删除数据库。请勿同时启用使用同一路由的多个章鱼网关插件。
 
 ## 1.2.0 升级与验证
 
@@ -101,4 +124,4 @@ dsh plugin --profile desktop add "D:/Agents Work Folder/Octopus"
 
 ## 来源与许可证
 
-Octopus 基于 [xiaocqaq/octopus](https://github.com/xiaocqaq/octopus) 移植，以 AGPL-3.0-only 发布。完整许可证及第三方来源见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE.md)。
+章鱼聚合网关基于 [xiaocqaq/octopus](https://github.com/xiaocqaq/octopus) 移植，以 AGPL-3.0-only 发布。完整许可证及第三方来源见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE.md)。

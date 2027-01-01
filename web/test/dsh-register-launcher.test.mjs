@@ -53,11 +53,11 @@ test('import is inert; explicit footer registration preserves receiver and exact
     const options = f.calls[1][1];
     assert.deepEqual(Object.keys(options).sort(), ['id', 'label', 'name', 'order']);
     assert.equal(options.name, 'sidebar.footer.action'); assert.equal(options.id, 'octopus'); assert.equal(options.order, 8);
-    assert.equal(options.label(), 'Octopus Gateway'); f.setLocale('zh-HK'); assert.equal(options.label(), 'Octopus 网关');
+    assert.equal(options.label(), 'Octopus Gateway'); f.setLocale('zh-HK'); assert.equal(options.label(), '章鱼网关');
     f.setLocale('fr-FR'); assert.equal(options.label(), 'Octopus Gateway');
     assert.equal(f.registrations.size, 1); dispose(); dispose();
     assert.equal(f.releases, 1); assert.equal(f.injectDisposals, 1); assert.equal(f.registrations.size, 0);
-    const noLocale = await fixture({ noLocale: true }); const release = noLocale.register(); assert.equal(noLocale.calls[1][1].label(), 'Octopus 网关'); release();
+    const noLocale = await fixture({ noLocale: true }); const release = noLocale.register(); assert.equal(noLocale.calls[1][1].label(), '章鱼网关'); release();
 });
 
 test('delayed declaration and redeclaration own fresh contributions, withdrawal releases only once', async () => {

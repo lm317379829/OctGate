@@ -16,14 +16,13 @@ async function fixture(portal) {
     react: { useCallback: fn => fn, useEffect() {}, useId: () => 'fixture', useRef: value => { const ref = { current: value }; refs.push(ref); return ref; }, useState: value => [value, () => {}] },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
     '@hello-pangea/dnd': placeholders(['DragDropContext', 'Draggable', 'Droppable']),
-    'lucide-react': placeholders(['Candy', 'HeartPulse', 'Layers', 'GripVertical', 'X', 'Trash2', 'ArrowUp', 'ArrowDown']),
+    'lucide-react': placeholders(['Layers', 'GripVertical', 'X', 'Trash2', 'ArrowUp', 'ArrowDown']),
     'motion/react': { motion: { div: 'motion.div' }, AnimatePresence: 'AnimatePresence' },
     '@/lib/utils': { cn: (...values) => values.filter(Boolean).join(' ') }, '@/lib/model-icons': { getModelIcon: () => ({ Icon: 'icon' }) },
     '@/provider/portal': { usePortalContainer: () => portal }, '@/lib/group-drag': { groupDragStyle: helper.namespace.groupDragStyle },
     '@/components/ui/tooltip': placeholders(['Tooltip', 'TooltipContent', 'TooltipTrigger']),
     '@/components/common/IconButton': { IconButton: 'IconButton' },
-    '@/components/common/ProbeButtons': { ResultIconButton: 'ResultIconButton', describeIQ() {}, describeProbe() {} },
-    'use-intl': { useTranslations: () => key => key }, './MemberStatus': { MemberStatus: 'MemberStatus', freshProbe() {} },
+    'use-intl': { useTranslations: () => key => key }, './MemberStatus': { MemberStatus: 'MemberStatus' },
   };
   const module = new SourceTextModule(compile('../src/components/modules/group/ItemList.tsx'), { context });
   await module.link(name => { const values = imports[name]; assert.ok(values, name); return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context }); });

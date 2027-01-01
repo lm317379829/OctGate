@@ -6,6 +6,7 @@ type HostReact = Pick<typeof React, 'createElement' | 'useRef' | 'useLayoutEffec
 
 // Host hooks belong to the caller's React; candidate hooks stay behind its DOM root.
 export function createHostPanel(ctx: HostStateContext, hostReact: HostReact, css: string) {
+    const layout = ctx.get('layout');
     return function OctopusHostPanel() {
         const nodeRef = hostReact.useRef<HTMLDivElement>(null);
         const instanceRef = hostReact.useRef<{ node: HTMLElement; style: HTMLStyleElement; dispose: () => void } | null>(null);
@@ -25,7 +26,7 @@ export function createHostPanel(ctx: HostStateContext, hostReact: HostReact, css
                 shadow.append(style, node);
                 let dispose: (() => void) | undefined;
                 try {
-                    dispose = mount(node, undefined, { page: 'app' });
+                    dispose = mount(node, undefined, { page: 'app' }, layout ? () => layout.selectPanel(null) : undefined);
                     instanceRef.current = { node, style, dispose };
                     bindHostState(node, ctx);
                 } catch (error) {

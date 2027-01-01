@@ -8,8 +8,13 @@ const compile = path => ts.transpileModule(readFileSync(new URL(path, import.met
 const plain = value => JSON.parse(JSON.stringify(value));
 async function fixture() {
   const context = createContext({}), calls = [];
+  const protocol = new SourceTextModule(compile('../src/lib/protocol.ts'), { context });
+  await protocol.link(() => { throw Error('Protocol helper must only import types'); }); await protocol.evaluate();
   const state = new SourceTextModule(compile('../src/components/modules/channel/state.ts'), { context });
-  await state.link(() => { throw Error('State should only import types'); }); await state.evaluate();
+  await state.link(specifier => {
+    if (specifier === '@/lib/protocol') return protocol;
+    throw Error(`Unexpected state dependency: ${specifier}`);
+  }); await state.evaluate();
   let response = { configured: true, available: true };
   const imports = {
     '@tanstack/react-query': { queryOptions: value => value, useQuery() {}, useMutation() {}, useQueryClient() {} },
@@ -19,7 +24,10 @@ async function fixture() {
     './stats': { formatStatsMetrics() {} },
   };
   const api = new SourceTextModule(compile('../src/api/channel.ts'), { context });
-  await api.link(specifier => { const values = imports[specifier]; assert.ok(values, specifier); return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context }); }); await api.evaluate();
+  await api.link(specifier => {
+    if (specifier === '../lib/protocol') return protocol;
+    const values = imports[specifier]; assert.ok(values, specifier); return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context });
+  }); await api.evaluate();
   const detail = config => ({ ...state.namespace.toChannelDetail(state.namespace.emptyFormState, 7), balance_config: config });
   return { state: state.namespace, api: api.namespace, calls, detail, setResponse(value) { response = value; } };
 }

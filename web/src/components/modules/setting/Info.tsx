@@ -16,7 +16,7 @@ export function SettingInfo() {
             </h2>
             <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium">{t('info.github')}</span>
-                <a href="https://github.com/AzlmZ-del/Octopus" target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">AzlmZ-del/Octopus</a>
+                <a href="https://github.com/lm317379829/OctGate" target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">lm317379829/OctGate</a>
             </div>
             <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium flex items-center gap-3"><Tag className="h-5 w-5" />{t('info.currentVersion')}</span>

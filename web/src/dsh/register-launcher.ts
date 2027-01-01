@@ -13,7 +13,7 @@ export function registerHostLauncher(
     const component = createHostLauncher(ctx, hostReact, css);
     const label = () => {
         const locale = ctx.get('locale');
-        return locale && mapHostLocale(locale.getSnapshot().active) === 'en' ? 'Octopus Gateway' : 'Octopus 网关';
+        return locale && mapHostLocale(locale.getSnapshot().active) === 'en' ? 'Octopus Gateway' : '章鱼网关';
     };
     const contributions = new Set<() => void>();
     let alive = true;

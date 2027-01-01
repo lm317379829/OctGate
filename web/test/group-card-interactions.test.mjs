@@ -35,8 +35,7 @@ async function fixture(scoped = true, touch = false) {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
     'react-dom': { createPortal: (tree, target) => ({ portal: tree, target }) },
     'motion/react': { motion: { div: 'motion.div', button: 'motion.button' }, AnimatePresence: 'AnimatePresence' },
-    '@/api/group': Object.fromEntries(['useDeleteGroup', 'useUpdateGroup', 'useProbeGroup', 'useProbeGroupIQ', 'useProbeGroupItem', 'useProbeGroupItemIQ'].map(name => [name, mutation])),
-    '@/api/scheduled-probe': { useMonitorGroup: mutation, useScheduledProbeList: () => ({ data: [] }) },
+    '@/api/group': { useDeleteGroup: mutation, useUpdateGroup: mutation },
     'use-intl': { useTranslations: () => key => key }, sonner: { toast: {} }, '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     './hover': { useGroupHoverStore: hover }, '@/provider/portal': { usePortalContainer: () => scoped ? portal : undefined },
   };
@@ -56,7 +55,7 @@ async function fixture(scoped = true, touch = false) {
     if (name === '@/lib/group-panel') { const helper = new SourceTextModule(compile(readFileSync(new URL('../src/lib/group-panel.ts', import.meta.url), 'utf8')), { context }); await helper.link(() => { throw Error('unexpected helper import'); }); return helper; }
     const values = imports[name]; assert.ok(values, name); return new SyntheticModule(Object.keys(values), function () { for (const [key, value] of Object.entries(values)) this.setExport(key, value); }, { context });
   }); await module.evaluate();
-  const group = { id: 1, name: 'fixture', mode: 'manual', items: [], runtime: { current_item_id: 0, probes: {}, scores: {}, cooldowns: {} }, relay_config: {} };
+  const group = { id: 1, name: 'fixture', mode: 'manual', items: [], runtime: { current_item_id: 0, scores: {}, cooldowns: {} }, relay_config: {} };
   const render = () => { cursor = 0; pending = []; const tree = module.namespace.GroupCard({ group, now: 0 }); pending.forEach(fn => fn()); return tree; };
   return { render, portal, owner, cardNode, panelNode, frames, listeners, observed, mutations, get activeID() { return activeID; }, cleanup() { effects.forEach(effect => effect?.cleanup?.()); } };
 }
